@@ -155,13 +155,15 @@ class Boy:
             s.arm.append(tube('arm',sk,13,s.chest));s.slv.append(tube('slv',s.lurik2,9,s.chest));s.leg.append(tube('leg',sk,13,s.root));s.pnt.append(tube('pnt',s.pant,13,s.root))
             # tangan: +Z lokal = arah jari, -Y = telapak, ibu jari ke arah -sx
             def hand(curl,spr):
-                pr=[('s',(0,0,.03),(.027,.015,.031)),('c',(0,0,-.01),(0,0,.02),.0195,.02)]
-                for i,(x,l) in enumerate(((-.0215,.036),(-.0072,.042),(.0072,.040),(.0205,.031))):
-                    x*=-sx*-1;b=V((x,0,.054));an=x*spr;d1=V((math.sin(an),-math.sin(curl*.7),math.cos(curl*.7)));d2=V((math.sin(an),-math.sin(curl*1.9),math.cos(curl*1.9)))
-                    q=b+d1*l*.55;pr+=[('c',b,q,.0092,.0088),('c',q,q+d2*l*.5,.0088,.0078)]
-                th=V((-sx*.024,-.004,.018));q=th+V((-sx*.022,-.008,.018));pr+=[('c',th,q,.0115,.0098),('c',q,q+V((-sx*.008,-.004,.018)),.0098,.0085)]
-                return blob('hand',pr,.0036,4,sk,s.chest)
-            s.hand.append((hand(.62,3.),hand(.12,14.)))
+                # jari ramping dengan celah nyata di antaranya; pangkal melebar mengikuti telapak
+                pr=[('s',(0,0,.028),(.0285,.0135,.029)),('c',(0,0,.002),(0,0,.020),.0194,.0165),('s',(0,0,.014),(.0225,.0155,.018)),('s',(0,-.003,.040),(.0275,.0115,.014))]
+                for x,l,z0,r in((-.0222,.039,.046,.0066),(-.0076,.046,.0495,.0070),(.0074,.043,.0485,.0069),(.0214,.033,.044,.0060)):
+                    x*=sx;b=V((x,0,z0));an=x*spr;f=lambda c:V((math.sin(an),-math.sin(c)*math.cos(an),math.cos(c)*math.cos(an)))
+                    q=b+f(curl*.5)*l*.46;w=q+f(curl*1.25)*l*.31;t=w+f(curl*1.9)*l*.25
+                    pr+=[('c',b-V((0,0,.012)),b,r*1.02,r*1.02),('c',b,q,r*1.02,r),('c',q,w,r,r*.95),('c',w,t,r*.95,r*.84)]
+                th=V((-sx*.020,-.004,.012));q=th+V((-sx*.019,-.007,.015));w=q+V((-sx*.011,-.005,.016));pr+=[('c',th,q,.0112,.0086),('c',q,w,.0086,.0072)]
+                return blob('hand',pr,.0021,3,sk,s.chest)
+            s.hand.append((hand(.62,6.),hand(.14,15.)))
             pr=[('s',(0,.03,.03),(.032,.037,.03)),('s',(0,-.02,.027),(.034,.05,.024)),('s',(0,-.055,.02),(.039,.03,.018)),('c',(0,.025,.03),(0,.02,.075),.026,.024)]
             for i,(x,r) in enumerate(((-.026,.0145),(-.009,.011),(.005,.0102),(.018,.0095),(.029,.0085))): pr.append(('s',(-x*-sx*-1 if False else x*sx,-.088+.006*i+(.0 if i else .002),.0135),(r,r*1.25,r)))
             s.foot.append(blob('foot',pr,.0048,4,sk,s.root))
@@ -178,7 +180,7 @@ class Boy:
         return o
     def setarm(s,k,target,pole,palm,openh,hd=None):
         sx=(-1,1)[k];a=V((sx*.118,.008,.205));e,w=s.ik(a,V(target),.135,.135,V(pole));p=s.path(a,e,w,13)
-        settube(s.arm[k],p,[lerp(.031,.0205,i/12) for i in range(13)])
+        settube(s.arm[k],p,[lerp(.031,.0192,i/11) for i in range(12)]+[.0172])
         q=p[:9] if False else [p[0].lerp(p[0],0)]+p[1:7]
         q=[a+(a-V((0,.008,.2)))*-.25]+[p[i].lerp(p[i+1],.0) for i in range(6)]+[p[5].lerp(p[6],.6),p[6].lerp(p[7],.2)];settube(s.slv[k],q[:9],[.036,.047,.0475,.047,.0465,.046,.0465,.048,.049])
         if s.SLV: settube(s.slv[k],[q[0]]+[p[i] for i in(0,1,3,5,7,9,10,11)],s.SLV)
