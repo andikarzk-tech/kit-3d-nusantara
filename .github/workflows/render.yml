@@ -1,0 +1,68 @@
+name: Render paralel
+on:
+  workflow_dispatch:
+    inputs:
+      adegan: {description: "File adegan (tanpa .py)", default: "talk"}
+      awal: {description: "Frame awal", default: "0"}
+      akhir: {description: "Frame akhir (tidak termasuk)", default: "168"}
+      mesin: {description: "Jumlah mesin (maks 20)", default: "18"}
+      lebar: {description: "Lebar", default: "1080"}
+      tinggi: {description: "Tinggi", default: "1920"}
+      sampel: {description: "Sampel", default: "8"}
+permissions: {contents: read}
+env:
+  ADEGAN: ${{ inputs.adegan }}
+  AWAL: ${{ inputs.awal }}
+  AKHIR: ${{ inputs.akhir }}
+  MESIN: ${{ inputs.mesin }}
+  LEBAR: ${{ inputs.lebar }}
+  TINGGI: ${{ inputs.tinggi }}
+  SAMPEL: ${{ inputs.sampel }}
+jobs:
+  bagi:
+    runs-on: ubuntu-latest
+    outputs: {potongan: "${{ steps.p.outputs.potongan }}"}
+    steps:
+      - id: p
+        run: |
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import os,json
+          a,b,n=int(os.environ['AWAL']),int(os.environ['AKHIR']),min(20,int(os.environ['MESIN']))
+          c=[a+(b-a)*i//n for i in range(n+1)]
+          print('potongan='+json.dumps([f'{x}-{y}' for x,y in zip(c,c[1:]) if y>x]))
+          P
+  render:
+    needs: bagi
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: {potongan: "${{ fromJson(needs.bagi.outputs.potongan) }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: requirements.txt}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 >/dev/null
+          pip install -q -r requirements.txt
+      - env: {POTONGAN: "${{ matrix.potongan }}"}
+        run: |
+          set -o pipefail
+          python "$ADEGAN.py" "$LEBAR" "$TINGGI" "$SAMPEL" "$POTONGAN" f 2>&1 | grep -E "^F |Error|Traceback|  File"
+      - uses: actions/upload-artifact@v4
+        with: {name: "frame-${{ matrix.potongan }}", path: f/*.png, retention-days: 3, compression-level: 0}
+  gabung:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: frame-*, path: f, merge-multiple: true}
+      - run: |
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          pip install -q --break-system-packages opencv-python-headless numpy
+          python3 join.py f "$AWAL" "$AKHIR"
+      - uses: actions/upload-artifact@v4
+        with: {name: video, path: video.mp4, retention-days: 14, compression-level: 0}
