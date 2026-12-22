@@ -11,11 +11,8 @@ def headskin():
         f=t.math('MULTIPLY',t.ramp(t.math('DIVIDE',d.outputs['Value'],r),[(0,1.),(1,0.)],'EASE'),k);c=t.mix(f,c,lin('#c9543a'))
     t.col(c);return m
 class Boy:
-    TINGGI=1.;KEP=1.;KZ=.47;LEHER=1.;SLV=None;LIP='#a4563a'
-    FACE=[('s',(0,0,.02),(.198,.19,.195)),('s',(0,-.03,-.07),(.165,.15,.125)),
-          ('s',(.085,-.095,-.065),(.082,.08,.075)),('s',(-.085,-.095,-.065),(.082,.08,.075)),('s',(0,-.105,-.135),(.06,.06,.045)),('s',(.082,-.055,-.100),(.088,.092,.068)),('s',(-.082,-.055,-.100),(.088,.092,.068)),('s',(.05,-.10,-.11),(.07,.07,.06)),('s',(-.05,-.10,-.11),(.07,.07,.06)),
-          ('s',(0,-.196,-.022),(.027,.03,.024)),('s',(.02,-.184,-.027),(.016,.016,.014)),('s',(-.02,-.184,-.027),(.016,.016,.014)),
-          ('s',(.2,.012,-.005),(.02,.036,.05),(0,.25,-.35)),('s',(-.2,.012,-.005),(.02,.036,.05),(0,-.25,.35)),]
+    TINGGI=1.;KEP=1.;KZ=.47;ALISGERAK=.008;MATA=.0092;ALIS=-.007;LEHER=1.;SLV=None;LIP='#a4563a'
+    FACE=[('k',(.196,.188,.197,.045,.11)),('s',(0,-.190,-.022),(.027,.029,.023)),('s',(.2,.012,-.005),(.02,.036,.05),(0,.25,-.35)),('s',(-.2,.012,-.005),(.02,.036,.05),(0,-.25,.35))]
     def __init__(s):
         s.root=empty('root');s.root.scale=(s.TINGGI,)*3;s.hip=empty('hip',s.root,(0,0,.44));s.chest=empty('chest',s.hip,(0,0,.06));s.head=empty('head',s.chest,(0,0,.47))
         sk=s.sk=skinmat();hs=headskin()
@@ -36,25 +33,26 @@ class Boy:
         c=t.mix(t.ramp(ang,[(0,0.),(.47,0.),(.52,1.),(1,1.)]),c,lin('#120805'))
         c=t.mix(t.ramp(ang,[(0,0.),(.53,0.),(.57,1.),(1,1.)]),c,lin('#f3ece4'));t.col(c)
         lash=mat('lash','#140b08',.5);glint=mat('glint','#ffffff',.3,Emission_Color=(1,1,1,1),Emission_Strength=1.)
-        s.eye=[];s.gl=[];s.up=[];s.lo=[];R=.054;P,F=ico()
+        s.eye=[];s.eyaw=[];s.gl=[];s.up=[];s.lo=[];R=.054;P,F=ico()
         vs,fs=[],[];nu,nv=40,14
         for j in range(nv+1):
             for i in range(nu): a=2*math.pi*i/nu;b=math.pi/2*j/nv;vs.append((math.cos(a)*math.cos(b),math.sin(a)*math.cos(b),math.sin(b)))
         for j in range(nv):
             for i in range(nu): fs.append([j*nu+i,j*nu+(i+1)%nu,(j+1)*nu+(i+1)%nu,(j+1)*nu+i])
         for sx in(-1,1):
-            c=empty('eyec',s.head,(sx*.074,-.127,.010));c.scale=(1,.92,1.12)
+            h=s.bvh.ray_cast(V((sx*.074,-1,.010)),V((0,1,0)));nn=h[1].normalized();yw=math.atan2(nn.x,-nn.y);s.eyaw.append(yw)
+            c=empty('eyec',s.head,h[0]-nn*(R*.48-s.MATA));c.rotation_euler=(-math.asin(nn.z)*.6,0,yw);c.scale=(.96,.48,1.08)
             e=mesh('eye',P*R,F,m,c);s.eye.append(e)
             g=mesh('gl',P*.0046+np.array((-.007,-R*.972,.013)),F,glint,c);s.gl.append(g)
-            for nm,lst,k in(('up',s.up,1.045),('lo',s.lo,1.035)):
+            for nm,lst,k in(('up',s.up,1.025),('lo',s.lo,1.035)):
                 l=mesh(nm,np.array(vs)*R*k,fs,s.face.data.materials[0],c);q=l.modifiers.new('s','SOLIDIFY');q.thickness=.004;lst.append(l)
             la=tube('lash',lash,13,s.up[-1],3)
-            A=np.linspace(math.radians(188),math.radians(352),13);rr=R*1.062
+            A=np.linspace(math.radians(188),math.radians(352),13);rr=R*1.045
             settube(la,[(rr*math.cos(a),rr*math.sin(a),-.001) for a in A],[.0012+.0032*math.sin(math.pi*i/12)**.6 for i in range(13)])
     def hair(s):
         m=mat('hair','#1a0f0b',.38,Specular_IOR_Level=.5);cap=mat('cap','#120a08',.8)
         n=26000;u=rng.random(n)*2-1;a=rng.random(n)*2*math.pi;r=np.sqrt(1-u*u);d=np.stack([r*np.cos(a),r*np.sin(a),u],1)
-        front=-d[:,1];hl=np.where(front>.25,.60+.05*np.cos(d[:,0]*9),np.where(front>-.2,.12+.48*np.clip((front+.2)/.45,0,1),-.42))
+        front=-d[:,1];hl=np.where(front>.25,.70+.04*np.cos(d[:,0]*9),np.where(front>-.2,.12+.48*np.clip((front+.2)/.45,0,1),-.42))
         d=d[(d[:,2]>hl)];base=d*np.array((.199,.191,.196))+np.array((0,0,.02))
         cr=np.array((.03,.09,.23));T=base-cr;T-=(T*d).sum(1,keepdims=True)*d;T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-6
         nc=230;ci=rng.choice(len(d),nc);D2=((base[:,None]-base[ci][None])**2).sum(2);w=ci[D2.argmin(1)]
@@ -72,7 +70,7 @@ class Boy:
         for i in range(N):
             a=2*math.pi*i/N
             for z,o in((-.021,0),(-.012,.007),(.004,.009),(.014,.006),(.021,0)):
-                h=.112-.03*(1+math.sin(a))/2+z+.004*math.sin(a*7);rr=math.sqrt(max(.01,1-((h-.02)/.197)**2));k=1+.0*a
+                h=.131-.040*(1+math.sin(a))/2+z+.004*math.sin(a*7);rr=math.sqrt(max(.01,1-((h-.02)/.197)**2));k=1+.0*a
                 vs.append((math.cos(a)*(.2*rr+.004+o),math.sin(a)*(.192*rr+.006+o),h))
         for i in range(N):
             for j in range(4): fs.append([i*5+j,((i+1)%N)*5+j,((i+1)%N)*5+j+1,i*5+j+1])
@@ -80,15 +78,15 @@ class Boy:
         def bu(p,v):
             i=v//5;i=N if(i==0 and p//4==N-1) else i;return ((i/N*2*math.pi+math.pi)*.19*21,(-.021,-.012,.004,.014,.021)[v%5]*21+.5)
         setuv(o,bu);q=o.modifiers.new('s','SOLIDIFY');q.thickness=.006
-        blob('knot',[('s',(.175,-.09,.115),(.022,.02,.02)),('s',(.214,-.085,.138),(.036,.010,.017),(0,-.75,.15)),('s',(.217,-.078,.088),(.040,.010,.018),(0,.65,.2)),('s',(.236,-.074,.066),(.020,.009,.020),(0,.9,.2))],.004,3,plain,s.head)
+        blob('knot',[('s',(.170,-.09,.127),(.022,.02,.02)),('s',(.209,-.085,.150),(.036,.010,.017),(0,-.75,.15)),('s',(.212,-.078,.100),(.040,.010,.018),(0,.65,.2)),('s',(.231,-.074,.078),(.020,.009,.020),(0,.9,.2))],.004,3,plain,s.head)
     def brow(s):
         m=mat('brow','#1c100b',.7);s.br=[tube('brow',m,7,s.head,4) for _ in(0,1)]
     def setbrow(s,up,ang):
         for sx,o in zip((-1,1),s.br):
             pts=[]
             for i in range(7):
-                u=i/6;x=sx*(.036+.082*u);z=.088+up*.022+.016*math.sin(math.pi*min(1,u*.95+.1))-.012*u+ang*.016*(.5-u)
-                pts.append(s.surf(x,z+.004,.0045))
+                u=i/6;x=sx*(.036+.082*u);z=.088+up*s.ALISGERAK+.016*math.sin(math.pi*min(1,u*.95+.1))-.012*u+ang*.016*(.5-u)
+                pts.append(s.surf(x,z+.004+s.ALIS,.0045))
             settube(o,pts,[.004,.0078,.0085,.008,.007,.0055,.002])
     def mouthinit(s):
         s.mm=[mat('mouthin','#3d0d0c',.6),mat('teeth','#f7f1e6',.25),mat('tongue','#c4504a',.4)]
@@ -197,9 +195,10 @@ class Boy:
         return kn-hp
     def lids(s,o,lo=.0,gx=0.,gz=0.):
         for i in(0,1):
-            s.gl[i].hide_render=o<.62;s.gl[i].rotation_euler=(-gz,0,gx)
-            s.eye[i].rotation_euler=(-gz,0,gx)
-            s.up[i].rotation_euler=(math.radians(lerp(24,-46,o))*1.0-gz*.35,0,0);s.lo[i].rotation_euler=(math.pi+math.radians(lerp(20,52-lo*24,min(1,o*3))),0,0)
+            s.lo[i].hide_render=True  # kelopak bawah tampak seperti kantung mata
+            s.gl[i].hide_render=o<.62;s.gl[i].rotation_euler=(-gz,0,gx-s.eyaw[i]*.75)
+            s.eye[i].rotation_euler=(-gz,0,gx-s.eyaw[i]*.75)
+            s.up[i].rotation_euler=(math.radians(lerp(24,-46,o))*1.0-gz*.35,(-1,1)[i]*.17,0);s.lo[i].rotation_euler=(math.pi+math.radians(lerp(20,52-lo*24,min(1,o*3))),0,0)
 def batik(uv=True,sc=1.,W=('#4a2412','#e8cf9c','#b9793c','#2a1710')):
     m=mat('batik','#4a2a1a',.8,Sheen_Weight=.25);t=NT(m)
     if uv: x=t.n('SeparateXYZ',{'Vector':t.n('TexCoord').outputs['UV']}).outputs;a,c=x[0],x[1]
