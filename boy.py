@@ -11,18 +11,20 @@ def headskin():
         f=t.math('MULTIPLY',t.ramp(t.math('DIVIDE',d.outputs['Value'],r),[(0,1.),(1,0.)],'EASE'),k);c=t.mix(f,c,lin('#c9543a'))
     t.col(c);return m
 class Boy:
-    def __init__(s):
-        s.root=empty('root');s.hip=empty('hip',s.root,(0,0,.44));s.chest=empty('chest',s.hip,(0,0,.06));s.head=empty('head',s.chest,(0,0,.47))
-        sk=s.sk=skinmat();hs=headskin()
-        s.face=blob('face',[('s',(0,0,.02),(.198,.19,.195)),('s',(0,-.03,-.07),(.165,.15,.125)),
-          ('s',(.085,-.095,-.065),(.082,.08,.075)),('s',(-.085,-.095,-.065),(.082,.08,.075)),('s',(0,-.105,-.135),(.06,.06,.045)),
+    TINGGI=1.;KEP=1.;KZ=.47;LEHER=1.;SLV=None;LIP='#a4563a'
+    FACE=[('s',(0,0,.02),(.198,.19,.195)),('s',(0,-.03,-.07),(.165,.15,.125)),
+          ('s',(.085,-.095,-.065),(.082,.08,.075)),('s',(-.085,-.095,-.065),(.082,.08,.075)),('s',(0,-.105,-.135),(.06,.06,.045)),('s',(.082,-.055,-.100),(.088,.092,.068)),('s',(-.082,-.055,-.100),(.088,.092,.068)),('s',(.05,-.10,-.11),(.07,.07,.06)),('s',(-.05,-.10,-.11),(.07,.07,.06)),
           ('s',(0,-.196,-.022),(.027,.03,.024)),('s',(.02,-.184,-.027),(.016,.016,.014)),('s',(-.02,-.184,-.027),(.016,.016,.014)),
-          ('s',(.2,.012,-.005),(.02,.036,.05),(0,.25,-.35)),('s',(-.2,.012,-.005),(.02,.036,.05),(0,-.25,.35)),],.008,7,hs,s.head,1)
+          ('s',(.2,.012,-.005),(.02,.036,.05),(0,.25,-.35)),('s',(-.2,.012,-.005),(.02,.036,.05),(0,-.25,.35)),]
+    def __init__(s):
+        s.root=empty('root');s.root.scale=(s.TINGGI,)*3;s.hip=empty('hip',s.root,(0,0,.44));s.chest=empty('chest',s.hip,(0,0,.06));s.head=empty('head',s.chest,(0,0,.47))
+        sk=s.sk=skinmat();hs=headskin()
+        s.face=blob('face',s.FACE,.008,7,hs,s.head,1)
         me=s.face.data;s.bvh=BVHTree.FromPolygons([v.co for v in me.vertices],[p.vertices[:] for p in me.polygons])
         s.neck=tube('neck',sk,6,s.chest);s.face.shape_key_add(name='B');kb=s.face.shape_key_add(name='jaw')
         for v in kb.data:
             c=v.co;w=sm(-.075,-.125,c.z) if c.z<-.075 else 0;w*=sm(.06,-.06,c.y) if c.y<.06 else 0;c.z-=.017*w;c.y+=.003*w
-        s.eyes();s.hair();s.mouthinit();s.brow();s.cloth();s.limbs()
+        s.head.scale=(s.KEP,)*3;s.eyes();s.hair();s.mouthinit();s.brow();s.cloth();s.limbs()
     def surf(s,x,z,off=0.):
         h=s.bvh.ray_cast(V((x,-1,z)),V((0,1,0)));return (h[0]+h[1]*off) if h[0] else V((x,-.18,z))
     def eyes(s):
@@ -43,7 +45,7 @@ class Boy:
         for sx in(-1,1):
             c=empty('eyec',s.head,(sx*.074,-.127,.010));c.scale=(1,.92,1.12)
             e=mesh('eye',P*R,F,m,c);s.eye.append(e)
-            g=mesh('gl',P*.0052+np.array((-.008,-R*.99,.014)),F,glint,c);s.gl.append(g)
+            g=mesh('gl',P*.0046+np.array((-.007,-R*.972,.013)),F,glint,c);s.gl.append(g)
             for nm,lst,k in(('up',s.up,1.045),('lo',s.lo,1.035)):
                 l=mesh(nm,np.array(vs)*R*k,fs,s.face.data.materials[0],c);q=l.modifiers.new('s','SOLIDIFY');q.thickness=.004;lst.append(l)
             la=tube('lash',lash,13,s.up[-1],3)
@@ -90,7 +92,7 @@ class Boy:
             settube(o,pts,[.004,.0078,.0085,.008,.007,.0055,.002])
     def mouthinit(s):
         s.mm=[mat('mouthin','#3d0d0c',.6),mat('teeth','#f7f1e6',.25),mat('tongue','#c4504a',.4)]
-        s.lipm=mat('lip','#a4563a',.42,Subsurface_Weight=.2,Subsurface_Scale=.02);s.lip=tube('lip',s.lipm,73,s.head,3)
+        s.lipm=mat('lip',s.LIP,.42,Subsurface_Weight=.2,Subsurface_Scale=.02);s.lip=tube('lip',s.lipm,73,s.head,3)
         me=bpy.data.meshes.new('mouth');[me.materials.append(x) for x in s.mm];s.mo=link(bpy.data.objects.new('mouth',me),s.head)
     def setmouth(s,w,op,smile):
         s.face.data.shape_keys.key_blocks['jaw'].value=min(1,op/.03);zc=-.083;N=36
@@ -147,8 +149,8 @@ class Boy:
                 co.append((rx*x+sw*v*v,ry*y-push+bk+swy*v*v+.004,.055-.205*v-.018*v*max(0,x)*1.2))
         s.sar.data.vertices.foreach_set('co',np.array(co,'f').ravel());s.sar.data.update()
     def sethead(s,rot):
-        s.head.rotation_euler=rot;R=Euler(rot).to_matrix();piv=V((0,.02,-.135));s.head.location=V((0,0,.47))+piv-R@piv
-        a=V((0,.018,.20));e=s.head.location+R@V((0,.015,-.085));settube(s.neck,[a.lerp(e,i/5) for i in range(6)],[.066,.0655,.063,.059,.058,.06])
+        s.head.rotation_euler=rot;R=Euler(rot).to_matrix();piv=V((0,.02,-.135));piv=piv*s.KEP;s.head.location=V((0,0,s.KZ))+piv-R@piv
+        a=V((0,.018,.20));e=s.head.location+R@V((0,.015,-.085))*s.KEP;settube(s.neck,[a.lerp(e,i/5) for i in range(6)],[x*s.LEHER for x in(.066,.0655,.063,.059,.058,.06)])
     def limbs(s):
         sk=s.sk;s.arm=[];s.slv=[];s.leg=[];s.pnt=[];s.hand=[];s.foot=[];s.cuff=[]
         for sx in(-1,1):
@@ -181,6 +183,7 @@ class Boy:
         settube(s.arm[k],p,[lerp(.031,.0205,i/12) for i in range(13)])
         q=p[:9] if False else [p[0].lerp(p[0],0)]+p[1:7]
         q=[a+(a-V((0,.008,.2)))*-.25]+[p[i].lerp(p[i+1],.0) for i in range(6)]+[p[5].lerp(p[6],.6),p[6].lerp(p[7],.2)];settube(s.slv[k],q[:9],[.036,.047,.0475,.047,.0465,.046,.0465,.048,.049])
+        if s.SLV: settube(s.slv[k],[q[0]]+[p[i] for i in(0,1,3,5,7,9,10,11)],s.SLV)
         d=V(hd).normalized() if hd else (w-p[-3]).normalized();n=V(palm);n=(n-d*n.dot(d)).normalized()
         x=(-n).cross(d).normalized();mt=M((x,-n,d)).transposed().to_4x4();mt.translation=w-d*.004
         for i,h in enumerate(s.hand[k]): h.matrix_local=mt;h.hide_render=(i==1)!=bool(openh)
@@ -197,7 +200,7 @@ class Boy:
             s.gl[i].hide_render=o<.62;s.gl[i].rotation_euler=(-gz,0,gx)
             s.eye[i].rotation_euler=(-gz,0,gx)
             s.up[i].rotation_euler=(math.radians(lerp(24,-46,o))*1.0-gz*.35,0,0);s.lo[i].rotation_euler=(math.pi+math.radians(lerp(20,52-lo*24,min(1,o*3))),0,0)
-def batik(uv=True,sc=1.):
+def batik(uv=True,sc=1.,W=('#4a2412','#e8cf9c','#b9793c','#2a1710')):
     m=mat('batik','#4a2a1a',.8,Sheen_Weight=.25);t=NT(m)
     if uv: x=t.n('SeparateXYZ',{'Vector':t.n('TexCoord').outputs['UV']}).outputs;a,c=x[0],x[1]
     else: x=t.n('SeparateXYZ',{'Vector':t.obj()}).outputs;a,c=t.math('MULTIPLY',x[0],19*sc),t.math('MULTIPLY',x[2],19*sc)
@@ -205,7 +208,7 @@ def batik(uv=True,sc=1.):
     d1=t.math('MULTIPLY',t.math('ADD',ax,ay),.7071);d2=t.math('MULTIPLY',t.math('SUBTRACT',ax,ay),.7071)
     sq=lambda q,k:t.math('POWER',t.math('ABSOLUTE',t.math('DIVIDE',q,k)),2.)
     e=t.math('SQRT',t.math('ADD',sq(t.math('SUBTRACT',d1,.355),.30),sq(d2,.165)))
-    col=t.ramp(t.math('MULTIPLY',e,.5),[(0,'#4a2412'),(.12,'#e8cf9c'),(.40,'#b9793c'),(.46,'#e8cf9c'),(.50,'#2a1710'),(1,'#2a1710')],'CONSTANT')
+    col=t.ramp(t.math('MULTIPLY',e,.5),[(0,W[0]),(.12,W[1]),(.40,W[2]),(.46,W[1]),(.50,W[3]),(1,W[3])],'CONSTANT')
     o=t.math('SQRT',t.math('ADD',sq(ax,1.),sq(ay,1.)));col=t.mix(t.ramp(o,[(0,1.),(.045,0.)],'CONSTANT'),col,lin('#d9a45c'))
     cx=t.math('SQRT',t.math('ADD',sq(t.math('SUBTRACT',ax,.5),1.),sq(ay,1.)));col=t.mix(t.ramp(cx,[(0,1.),(.05,0.)],'CONSTANT'),col,lin('#b9793c'))
     t.col(t.mix(t.math('MULTIPLY',t.noise(t.obj(),20.),.25),col,lin('#5a3a22')))

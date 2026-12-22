@@ -1,0 +1,4 @@
+{"adegan":"duo","jeda_awal":0.9,"jeda_akhir":2.0,"baris":[
+ {"siapa":"ibu","teks":"Jaka, sudah sore. Ayo pulang, Nak.","jeda":0.65},
+ {"siapa":"jaka","teks":"Sebentar, Bu. Aku mau lihat kapal itu.","jeda":0.75},
+ {"siapa":"ibu","teks":"Kapal itu akan pergi jauh sekali.","laju":0.8,"jeda":0.1}]}
