@@ -29,7 +29,9 @@ class Lakon:
     def badan(s,t,yaw,kaki,lean=0.,sway=.012,nod=0.,roll=0.,mata=None,ikut=.62,alis=.2,sedih=0.,senyum=.3,buka=.92,kedip=(),chest=0.,ph=0.):
         b=s.o;br=math.sin(t*2.2+ph);b.root.location=s.pos;b.root.rotation_euler=(0,0,yaw);w=sway*math.sin(t*1.0+ph)
         b.hip.location=(w,0,.425+.002*br);b.hip.rotation_euler=(.02*lean,-w*2.2,0);b.chest.rotation_euler=(.012*br+lean,w*3,chest);b.chest.scale=(1+.005*br,1+.011*br,1+.004*br)
-        b.sethead((0,0,0));bpy.context.view_layer.update();R=(b.chest.matrix_world.to_3x3().normalized()).inverted();d=(R@(mata-b.head.matrix_world.translation)).normalized();y=math.atan2(d.x,-d.y);p=math.asin(max(-1,min(1,d.z)))
+        b.sethead((0,0,0));bpy.context.view_layer.update();h=b.head.matrix_world.translation;y=p=0.
+        for q,wt in mata: d=(q-h).normalized();y+=wt*math.atan2(d.x,-d.y);p+=wt*math.asin(d.z)  # campur sudut, bukan titik: menoleh selalu halus
+        y-=yaw+chest
         y=max(-1.05,min(1.05,y));p=max(-.30,min(.30,p));hy=y*ikut;b.sethead((-p*.6+nod-.02*br,roll,hy));bl=max([bmp(t,c,.05) for c in kedip]+[0.])
         b.lids(max(0,buka*(1-bl)),senyum,max(-.30,min(.30,(y-hy))),max(-.16,min(.25,p*.4-nod*.4)));b.setbrow(alis,sedih);m=visem(s.n,t);b.setmouth(*m)
         for k in(0,1):
@@ -41,7 +43,7 @@ def campur(K,t):
 RS=lambda sx:(V((sx*.185,-.035,-.045)),V((sx*.5,.7,-.5)),V((-sx,.1,0)),V((sx*.04,-.18,-1)),0)
 # Jaka: tangan 'sebentar', lalu menunjuk kapal
 ST=(V((-.175,-.215,.215)),V((-.6,.4,-.7)),V((-.1,-1,.1)),V((-.05,-.15,1)),1);TJ=(V((.365,-.045,.245)),V((.5,.3,-.8)),V((0,-.3,-1)),V((.95,.22,.12)),1)
-KJL=[(-1,RS(-1)),(tSb-.22,RS(-1)),(tSb+.18,ST),(tAk+.02,ST),(tAk+.5,RS(-1)),(99,RS(-1))];KJR=[(-1,RS(1)),(tLh-.25,RS(1)),(tKp+.02,TJ),(C2-.1,TJ),(C2+.5,RS(1)),(99,RS(1))]
+KJL=[(-1,RS(-1)),(tSb-.22,RS(-1)),(tSb+.18,ST),(tAk+.02,ST),(tAk+.5,RS(-1)),(99,RS(-1))];KJR=[(-1,RS(1)),(tAk+.10,RS(1)),(tKp+.06,TJ),(C2-.1,TJ),(C2+.5,RS(1)),(99,RS(1))]
 # Ibu: melambai mengajak pulang (telapak ke bawah), lalu tangan di dada
 AJ=(V((.17,-.225,.13)),V((.6,.4,-.6)),V((0,-.25,-1)),V((.25,-1,.10)),1);DA=(V((.055,-.150,.125)),V((.75,.1,-.6)),V((0,1,0)),V((-1,.12,.25)),1);DP=(V((-.045,-.150,.03)),V((-.7,.4,-.5)),V((0,1,-.1)),V((1,-.1,-.12)),0)
 KIR=[(-1,RS(1)),(tJk-.35,RS(1)),(tJk+.15,AJ),(BR[0]['selesai']+.15,AJ),(BR[0]['selesai']+.7,RS(1)),(tK2-.25,RS(1)),(tK2+.35,DA),(99,DA)];KIL=[(-1,DP),(99,DP)]
@@ -52,7 +54,7 @@ def pose(t):
     kaki=[f(t0,t0+.42),f(t0+.38,t0+.82)]
     akhir=sm(C3-.30,C3+.5,t);yw=lerp(yw,.75,sm(C3-.45,C3+.05,t));kaki=[(lerp(a,.75,sm(C3-.45,C3+.05,t)),z) for a,z in kaki]
     im=I.head.matrix_world.translation.copy();jm=J.head.matrix_world.translation.copy();JA=V((2.6,3.6,1.15))
-    lih=lerp(0,1,sm(tJk+.10,tJk+.42,t));kp=sm(tLh-.10,tKp-.02,t)*(1-sm(BR[1]['selesai']-.25,BR[1]['selesai']+.05,t));m=JA.lerp(im,lih).lerp(V((2.2,-.1,1.02)),kp*.80).lerp(JA,akhir)
+    lih=sm(tJk+.10,tJk+.95,t);kp=sm(tAk+.02,tKp+.06,t)*(1-sm(BR[1]['selesai']-.15,BR[1]['selesai']+.45,t));m=[(JA,(1-lih)*(1-kp)*(1-akhir)+akhir),(im,lih*(1-kp*.9)*(1-akhir)),(V((2.2,-.1,1.02)),lih*kp*.9*(1-akhir))]
     nod=.08*bmp(t,tSb+.12,.12)+.07*bmp(t,tAk+.05,.11)+.08*bmp(t,tKp+.08,.12);won=sm(tJk+.05,tJk+.25,t)*(1-sm(tJk+.8,tJk+1.3,t))
     JK.badan(t,yw,kaki,lean=.04*kp,nod=nod,roll=.07*sm(tSb-.1,tSb+.2,t)*(1-kp),mata=m,alis=.25+.7*won+.65*kp+.3*bmp(t,tSb+.1,.3)+.25*sm(tJa,tJa+.4,t),sedih=.25*sm(tJa,tJa+.5,t),senyum=.35+.3*kp,buka=.95+.12*won+.08*kp,kedip=(tJk+.34,C1+.9,BR[1]['selesai']-.12,C3+.7),chest=.10*kp,ph=.7)
     for k,K in((0,KJL),(1,KJR)):
@@ -61,7 +63,7 @@ def pose(t):
         J.setarm(k,tg,pl,pm,o,hd)
     J.setsar(.008*math.sin(t*1.7),.006*math.sin(t*2.1)+.012*math.sin((t-t0)*7)*bmp(t,t0+.7,.4),.035,.035)
     # --- Ibu
-    far=sm(tK2-.55,tK2-.10,t)*(1-sm(tJa+.35,tJa+.8,t));mm=jm.lerp(V((2.4,-.5,1.42)).lerp(V((2.6,2.2,1.5)),akhir),max(far,akhir)*.92)
+    far=sm(tK2-.55,tK2-.10,t)*(1-sm(tJa+.35,tJa+.8,t));fw=max(far,akhir)*.92;mm=[(jm,1-fw),(V((2.4,-.5,1.42)),fw*(1-akhir)),(V((2.6,2.2,1.5)),fw*akhir)]
     nd=.07*bmp(t,tJk+.10,.12)+.07*bmp(t,tAy+.10,.12)+.06*bmp(t,kata(0,'pulang')+.15,.13)-.03*far+.07*bmp(t,tJa+.12,.16);sd=sm(tK2-.4,tK2+.3,t)
     IB.badan(t,.62,[(.62,0),(.62,0)],lean=.035*(1-sd),sway=.009,nod=nd,roll=.05*math.sin(t*.8)-.07*sd,mata=mm,alis=.30+.35*bmp(t,tJk+.1,.3)+.35*sd,sedih=.15+.55*sd,senyum=.55*(1-sd)+.1,buka=.90-.05*sd,kedip=(.35,tAy-.10,C1-.1,tK2-.42,tJa-.12,C3+.3),ph=2.1)
     for k,K in((0,KIL),(1,KIR)):
@@ -80,6 +82,13 @@ def frame(f):
     p=fk.head.matrix_world.translation if fk else (I.head.matrix_world.translation+J.head.matrix_world.translation)/2;cam.dof.focus_distance=(p-co.location).length-.15
     q=p if fk else V((0,0,.95));ar.energy=17 if fk else 42;fo.location=q+(co.location-q).normalized()*(1.7 if fk else 2.5)+V((.7,0,.5));fo.rotation_euler=(q-fo.location).to_track_quat('-Z','Y').to_euler()
 rset.setup(sc,W,H,SPP)
+if 'cek' in sys.argv:  # kecepatan putar kepala, derajat per frame
+    P={}
+    for f in range(DLG['frame']):
+        frame(f)
+        for n,o in(('jaka',J),('ibu',I)): P.setdefault(n,[]).append(o.head.matrix_world.to_3x3().normalized()@V((0,-1,0)))
+    for n,q in P.items(): v=[(round(math.degrees(a.angle(b)),1),i+1) for i,(a,b) in enumerate(zip(q,q[1:]))];print('putar',n,sorted(v)[-5:])
+    sys.exit()
 fs=[int(x) for x in FR.split(',')] if ',' in FR else range(*map(int,FR.split('-')))
 for f in fs:
     fn=f'{OUT}/{f:04d}.png'
