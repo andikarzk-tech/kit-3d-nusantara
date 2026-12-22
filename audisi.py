@@ -14,6 +14,6 @@ for v in [f'{g}{i}' for g in 'MF' for i in range(1,6)]:
     for tag,L in(('jaka',JAKA),)+((('ibu',IBU),) if v[0]=='F' else ()):
         for k,x in enumerate(L):
             w,d=t.synthesize(x,voice_style=st,lang='id',total_steps=12,speed=1.0);f=f'out/{v}_{tag}{k+1}.wav';t.save_audio(w,f)
-            s=' '.join(q.text for q in W.transcribe(f,language='id')[0]);a,sr=sf.read(f);p=parselmouth.Sound(f).to_pitch(.01,70,500).selected_array['frequency'];p=p[p>0]
+            s=' '.join(q.text for q in W.transcribe(parselmouth.Sound(f).convert_to_mono().resample(16000).values[0].astype('float32'),language='id')[0]);a,sr=sf.read(f);p=parselmouth.Sound(f).to_pitch(.01,70,500).selected_array['frequency'];p=p[p>0]
             R.append(dict(suara=v,teks=x,terdengar=s.strip(),cocok=round(SequenceMatcher(None,''.join(n(x)),''.join(n(s))).ratio(),3),nada=round(float(np.median(p))),rentang=round(float(np.percentile(p,90)/np.percentile(p,10)),2),detik=round(len(a)/sr,2)));print(R[-1],flush=True)
 json.dump(R,open('out/hasil.json','w'),ensure_ascii=False,indent=1)
