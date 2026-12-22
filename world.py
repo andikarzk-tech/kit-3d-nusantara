@@ -1,4 +1,5 @@
 from kit import *
+PALM=[];SEA=[];GR=[None,None]
 def wood(name,a,b,sc=(3,3,30)):
     m=mat(name,a,.75);t=NT(m);o=t.obj();n=t.noise(t.n('Mapping',{'Vector':o,'Scale':sc}).outputs[0],2.,5.)
     t.col(t.ramp(n,[(.3,a),(.7,b)]));t.bump(n,.6,.02);return m
@@ -8,7 +9,7 @@ def pathx(y): return .22*np.sin(y*.55)*np.clip(y/2,0,1)
 def palm(x,y,H,lean,seed,tr,lf):
     r=np.random.default_rng(seed);z0=float(hgt(np.array(x),np.array(y)))-.05;o=tube('trunk',tr,16)
     P=[V((x+lean*(u**1.8),y+.1*math.sin(u*3),z0+H*u)) for u in np.linspace(0,1,16)];settube(o,P,[lerp(.15,.085,u)*(1.25 if i==0 else 1) for i,u in enumerate(np.linspace(0,1,16))])
-    top=P[-1];vs,fs=[],[];stem=[]
+    top=P[-1];vs,fs=[],[];pv=empty('palmtop',None,top);PALM.append((pv,seed))
     for k in range(17):
         a=k*2.399+r.random()*.3;el=lerp(1.15,-.25,k/16);L=1.75+.35*r.random();dr=V((math.cos(a),math.sin(a),0));p=top.copy();pts=[p.copy()];e=el
         for i in range(22): p=p+(dr*math.cos(e)+V((0,0,math.sin(e))))*L/22;e-=.075+.02*r.random();pts.append(p.copy())
@@ -19,8 +20,8 @@ def palm(x,y,H,lean,seed,tr,lf):
                 for h in(0,.5):
                     b=pts[i].lerp(pts[i+1] if i<21 else pts[i],h);d=(side*sg+f*.65-up*(-.12)+V((0,0,-.22-.25*r.random()))).normalized();w=f*.017;n=len(vs);md=b+d*ll*.5
                     vs+=[b-w,b+w,md+w*1.1+V((0,0,.01)),md-w*1.1+V((0,0,.01)),b+d*ll+V((0,0,-.08))];fs+=[[n,n+1,n+2,n+3],[n+3,n+2,n+4]]
-        s=tube('st',lf[1],12);settube(s,pts[::2][:12],np.linspace(.02,.005,12))
-    mesh('fronds',vs,fs,lf[0]);P,F=ico();c=mat('coco','#7c8a35',.45)
+        s=tube('st',lf[1],12,pv);s.matrix_parent_inverse=M.Translation(-top);settube(s,pts[::2][:12],np.linspace(.02,.005,12))
+    fo=mesh('fronds',vs,fs,lf[0],pv);fo.matrix_parent_inverse=M.Translation(-top);P,F=ico();c=mat('coco','#7c8a35',.45)
     for i in range(6): a=i*1.05;mesh('coco',P*np.array((.085,.085,.1))+np.array(top)+np.array((.14*math.cos(a),.14*math.sin(a),-.13)),F,c)
 def thatch(name,A,B,C,D,m,n=9000):
     """A,B = bubungan, C,D = tepi bawah"""
@@ -73,7 +74,7 @@ def world():
     x=x+.0;N=len(x);h=(.05+.07*rng.random(N))*(1+.5*np.sin(x*4)*np.cos(y*3));an=rng.random(N)*6.28;b=np.stack([x,y,hgt(x,y)-.005],1);d=np.stack([np.cos(an),np.sin(an),0*an],1)*(h*.65)[:,None];P=np.stack([b+d*(u*u)+np.array((0,0,1))*(h*u*(1-.25*u))[:,None] for u in(0,.35,.7,1)],1)
     gm=mat('gblade','#6f9436',.6);t=NT(gm);hi=t.n('HairInfo') if hasattr(bpy.types,'ShaderNodeHairInfo') else None
     if hi: t.col(t.mix(hi.outputs['Random'],t.ramp(hi.outputs['Intercept'],[(0,'#38561b'),(1,'#86a63c')]),t.ramp(hi.outputs['Intercept'],[(0,'#4c5f1e'),(1,'#c2b04c')])))
-    strands('grass',P,np.array([.0036,.0033,.0024,.0006])[None]*np.ones((N,1)),gm)
+    GR[1]=P.copy();GR[0]=strands('grass',P,np.array([.0036,.0033,.0024,.0006])[None]*np.ones((N,1)),gm)
     # bunga
     fl=[mat('f%d'%i,c,.6) for i,c in enumerate(('#fff6e8','#ffcf3f','#e8553f'))];Pi,F=ico()
     for i in range(46):
@@ -83,7 +84,7 @@ def world():
         vs=np.vstack([Pi*np.array((.017,.017,.006))+np.array((a+.02*math.cos(j*1.257),yy-.004+.012*math.sin(j*1.257),z+.02*math.sin(j*1.257))) for j in range(5)]);mesh('fl',vs,[[v+j*len(Pi) for v in f] for j in range(5) for f in F],c);mesh('fc',Pi*.009+np.array((a,yy-.012,z)),F,fl[1] if i%3!=1 else fl[2])
     # laut
     sm_=mat('sea','#2f97a0',.12,Specular_IOR_Level=.6);t=NT(sm_);o=t.obj();yy=t.n('SeparateXYZ',{'Vector':o}).outputs[1];t.col(t.ramp(t.math('DIVIDE',yy,60.),[(.13,'#bfeadb'),(.17,'#55c2bb'),(.4,'#2a8fa8'),(1,'#5fa9bd')]))
-    wv=t.noise(t.n('Mapping',{'Vector':o,'Scale':(1.2,3.5,1)}).outputs[0],2.,4.);t.bump(wv,.35,.08);mesh('sea',[(-60,8,-.3),(60,8,-.3),(60,130,-.3),(-60,130,-.3)],[[0,1,2,3]],sm_)
+    mp=t.n('Mapping',{'Vector':o,'Scale':(1.2,3.5,1)});SEA.append(mp);nz=t.n('TexNoise',{'Vector':mp.outputs[0],'Scale':2.,'Detail':4.},noise_dimensions='4D');SEA.append(nz);wv=nz.outputs[0];t.bump(wv,.35,.08);mesh('sea',[(-60,8,-.3),(60,8,-.3),(60,130,-.3),(-60,130,-.3)],[[0,1,2,3]],sm_)
     # bukit berkabut
     for j,(yy,h,c) in enumerate(((70,9,'#8fb7bd'),(48,5.2,'#6fa08f'))):
         xs=np.linspace(-60,60,200);pf=h*(.45+.35*np.sin(xs*.07+j*2)+.18*np.sin(xs*.19+j)+.05*np.sin(xs*.9));pf=np.maximum(pf*(1 if j==0 else np.clip(np.abs(xs-4)/22,0,1)),-.4)
@@ -104,3 +105,12 @@ def world():
     o=mesh('boat',vs,[[i*9+k,i*9+k+1,(i+1)*9+k+1,(i+1)*9+k] for i in range(n) for k in range(8)],hb);q=o.modifiers.new('s','SOLIDIFY');q.thickness=.04
     s=mat('sail','#f1dfb8',.9);mp=tube('mast',bm,3);settube(mp,[(1,9.2,-.2),(1,9.2,1),(1,9.2,2.5)],[.035]*3)
     vs=[(1.02+u*1.15*(1-v*.9)-.1*v,9.2-.28*math.sin(math.pi*u)*math.sin(math.pi*(v*.8+.1)),.45+v*1.95+.25*u) for v in np.linspace(0,1,10) for u in np.linspace(0,1,10)];mesh('sail',vs,[[j*10+i,j*10+i+1,j*10+i+11,j*10+i+10] for j in range(9) for i in range(9)],s)
+
+def anim(t):
+    """angin di rumput & daun, ombak di laut"""
+    g=lambda x,y:.6*math.sin(t*1.7-x*1.1-y*.6)+.4*math.sin(t*2.9-x*2.3+y)+.35*math.sin(t*.7)
+    P=GR[1];x,y=P[:,0,0],P[:,0,1];w=.55*np.sin(t*2.1-x*2.2-y*1.3)+.3*np.sin(t*4.3-x*5.1+y*3)+.4*np.sin(t*.8)+.15;h=(P[:,-1,2]-P[:,0,2]);Q=P.copy()
+    for k,u in enumerate((0,.12,.5,1.)): Q[:,k,0]+=w*h*.30*u;Q[:,k,2]-=np.abs(w)*h*.05*u
+    c=GR[0].data;c.attributes['position'].data.foreach_set('vector',Q.astype('f').ravel());c.update_tag()
+    for o,sd in PALM: a=sd*1.7;o.rotation_euler=(.018*math.sin(t*1.3+a),.034*math.sin(t*1.05+a)+.012*math.sin(t*2.7+a),.03*math.sin(t*.9+a))
+    SEA[0].inputs['Location'].default_value=(t*.10,-t*.32,0);SEA[1].inputs['W'].default_value=t*.25

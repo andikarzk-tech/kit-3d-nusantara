@@ -6,3 +6,7 @@
 *.jpg
 __pycache__/
 *.log
+out/
+k/
+k2/
+f/

@@ -5,5 +5,9 @@ Karakter dan latar kartun 3D bertema Nusantara, dirender dengan Blender Cycles (
 - `shot.py` adegan jalan + kupu-kupu, `talk.py` adegan dialog
 - `voice.py` ubah nada rekaman, `bg.py`/`snd.py` musik dan efek suara
 
-Render paralel: tab **Actions > Render paralel > Run workflow**, hasilnya di artifact `video` (tanpa suara).
-Rekaman suara tidak disimpan di repo ini.
+## Membuat video dari teks
+1. Tulis dialog di `naskah/NAMA.json` (`siapa`: jaka / ibu, `teks`: kalimatnya).
+2. **Actions > Buat video dari naskah > Run workflow**, isi NAMA.
+3. Hasil bersuara muncul di cabang `hasil`.
+
+Suara dibuat mesin (Supertonic 3, bobot berlisensi OpenRAIL-M), gerak bibir diselaraskan otomatis (`suara.py`). Tidak ada rekaman manusia.

@@ -26,7 +26,7 @@ class Boy:
     def surf(s,x,z,off=0.):
         h=s.bvh.ray_cast(V((x,-1,z)),V((0,1,0)));return (h[0]+h[1]*off) if h[0] else V((x,-.18,z))
     def eyes(s):
-        m=mat('eye','#ffffff',.08,Coat_Weight=1.,Coat_Roughness=.02);t=NT(m)
+        m=mat('eye','#ffffff',.25,Coat_Weight=.7,Coat_Roughness=.22);t=NT(m)
         x=t.n('SeparateXYZ',{'Vector':t.n('VectorMath',{0:t.obj()},operation='NORMALIZE').outputs[0]})
         f=t.math('MULTIPLY',x.outputs[1],-1.);ang=t.math('DIVIDE',t.math('ARCCOSINE',f),1.0)
         iris=t.ramp(t.math('ADD',t.math('MULTIPLY',x.outputs[2],-1.1),.45),[(0,'#1d0d06'),(.5,'#5a2c12'),(1,'#b4692c')])
@@ -90,17 +90,17 @@ class Boy:
             settube(o,pts,[.004,.0078,.0085,.008,.007,.0055,.002])
     def mouthinit(s):
         s.mm=[mat('mouthin','#3d0d0c',.6),mat('teeth','#f7f1e6',.25),mat('tongue','#c4504a',.4)]
-        s.lipm=mat('lip','#a4563a',.42,Subsurface_Weight=.2,Subsurface_Scale=.02);s.lip=tube('lip',s.lipm,33,s.head,3)
+        s.lipm=mat('lip','#a4563a',.42,Subsurface_Weight=.2,Subsurface_Scale=.02);s.lip=tube('lip',s.lipm,73,s.head,3)
         me=bpy.data.meshes.new('mouth');[me.materials.append(x) for x in s.mm];s.mo=link(bpy.data.objects.new('mouth',me),s.head)
     def setmouth(s,w,op,smile):
-        s.face.data.shape_keys.key_blocks['jaw'].value=min(1,op/.03);zc=-.083;N=16
+        s.face.data.shape_keys.key_blocks['jaw'].value=min(1,op/.03);zc=-.083;N=36
         def edge(u,top):
             x=w*u;c=smile*.020*(u*u)-smile*.006;arch=(1-u*u)
             return x,zc+c+(op*.3*arch**.8 if top else -op*arch**.62)
         out=[edge(-1+2*i/N,True) for i in range(N+1)]+[edge(1-2*i/N,False) for i in range(1,N)]
         P=[s.surf(x,z,.0025) for x,z in out];P.append(P[0])
         settube(s.lip,P,[.0021+(.0011 if i>N else 0) for i in range(len(P))])
-        vs,fs,mi=[],[],[];K=12
+        vs,fs,mi=[],[],[];K=30
         for i in range(N*2+1):
             u=-1+i/N;xt,zt=edge(u,True);_,zb=edge(u,False)
             for j in range(K+1): vs.append(s.surf(xt,lerp(zt,zb,j/K),.0012))
@@ -194,7 +194,7 @@ class Boy:
         return kn-hp
     def lids(s,o,lo=.0,gx=0.,gz=0.):
         for i in(0,1):
-            s.gl[i].hide_render=o<.62
+            s.gl[i].hide_render=o<.62;s.gl[i].rotation_euler=(-gz,0,gx)
             s.eye[i].rotation_euler=(-gz,0,gx)
             s.up[i].rotation_euler=(math.radians(lerp(24,-46,o))*1.0-gz*.35,0,0);s.lo[i].rotation_euler=(math.pi+math.radians(lerp(20,52-lo*24,min(1,o*3))),0,0)
 def batik(uv=True,sc=1.):

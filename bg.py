@@ -1,5 +1,5 @@
-import numpy as np,wave
-sr=44100;D=7.;n=int(sr*D);t=np.arange(n)/sr;r=np.random.default_rng(3)
+import numpy as np,wave,json
+sr=44100;D=json.load(open('out/dialog.json'))['durasi'];n=int(sr*D);t=np.arange(n)/sr;r=np.random.default_rng(3)
 def band(x,a,b):
     F=np.fft.rfft(x);f=np.fft.rfftfreq(len(x),1/sr);F*=np.exp(-(np.log((f+1)/np.sqrt(a*b))/np.log(b/a)*1.8)**2);y=np.fft.irfft(F,len(x));return y/abs(y).max()
 L=np.zeros(n);R=np.zeros(n)
@@ -18,4 +18,4 @@ P=[293.7,311.1,349.2,415.3,440.,466.2,523.3]
 for a,i,o in((0,0,1),(.7,2,1),(1.4,4,1),(2.1,2,1),(3.0,0,1),(3.7,3,1),(4.4,4,1),(5.1,2,1),(5.8,4,1),(6.05,6,1),(6.3,4,2)): add(gong(P[i]*o,2.2),a,.055,(i-3)*.12)
 for a in(0,3.0,6.0): add(gong(98 if a!=2.4 else 110,3.),a,.12)
 S=np.stack([L,R],1);e=np.minimum(1,np.minimum(t/.15,(D-t)/.6))[:,None];S*=e;S=np.tanh(S/abs(S).max()*1.3)*.75
-with wave.open('bg.wav','wb') as w: w.setnchannels(2);w.setsampwidth(2);w.setframerate(sr);w.writeframes((S*32767).astype('<i2').tobytes())
+with wave.open('out/bg.wav','wb') as w: w.setnchannels(2);w.setsampwidth(2);w.setframerate(sr);w.writeframes((S*32767).astype('<i2').tobytes())

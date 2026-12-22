@@ -1,4 +1,4 @@
-import sys,time,os
+import sys,time,os,json
 from kit import *;import boy,world,rset
 W,H,SPP=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]);FR=sys.argv[4];OUT=sys.argv[5];os.makedirs(OUT,exist_ok=True);FPS=24;OFF=.30
 sc=reset();world.world();b=boy.Boy()
@@ -6,10 +6,14 @@ cam=bpy.data.cameras.new('c');co=link(bpy.data.objects.new('c',cam));sc.camera=c
 ar=bpy.data.lights.new('fill','AREA');ar.energy=16;ar.size=1.6;ar.color=(1,.86,.72);fo=link(bpy.data.objects.new('fill',ar));fo.location=(.85,-1.6,1.5);fo.rotation_euler=(V((0,0,.85))-fo.location).to_track_quat('-Z','Y').to_euler()
 # bentuk mulut: (lebar, buka, senyum)
 SH=dict(S=(.052,.003,.80),A=(.047,.027,.42),a=(.045,.018,.45),O=(.026,.021,.05),U=(.021,.013,.0),I=(.050,.009,.70),e=(.040,.011,.40),c=(.043,.006,.45),M=(.043,.0,.35),k=(.042,.009,.40),j=(.034,.008,.25),G=(.058,.024,1.0))
-TR=[(0,'S'),(.72,'S'),(.79,'a'),(.86,'A'),(.95,'a'),(1.0,'k'),(1.09,'O'),(1.30,'O'),(1.39,'c'),(1.48,'A'),(1.55,'a'),(1.59,'M'),(1.645,'M'),(1.71,'a'),(1.77,'a'),(1.83,'k'),(1.91,'U'),(1.98,'U'),(2.06,'j'),(2.10,'j'),(2.18,'A'),(2.26,'a'),(2.34,'k'),(2.43,'A'),(2.68,'A'),(2.90,'S'),
- (3.30,'S'),(3.40,'M'),(3.455,'M'),(3.55,'A'),(3.62,'a'),(3.73,'U'),(3.80,'U'),(3.88,'c'),(3.97,'e'),(4.05,'k'),(4.14,'A'),(4.20,'a'),(4.28,'k'),(4.37,'j'),(4.45,'e'),(4.505,'k'),(4.58,'I'),(4.64,'I'),(4.70,'c'),(4.79,'A'),(4.87,'a'),(4.99,'c'),(5.10,'A'),(5.16,'a'),(5.21,'c'),(5.29,'I'),(5.38,'I'),(5.47,'k'),(5.56,'A'),(5.63,'a'),(5.675,'M'),(5.735,'M'),(5.79,'U'),(5.88,'U'),(5.96,'k'),(6.05,'U'),(6.17,'U'),(6.42,'G'),(9,'G')]
-def visem(a):
-    a+=.025
+DLG=json.load(open('out/dialog.json'));B0=DLG['baris'][0]
+TR=[(0.,'S'),(max(.05,B0['mulai']-.08),'S')]+[(t,k) for b in DLG['baris'] for t,k in b['mulut']+[[b['selesai']+.02,'S']]]
+TR=[TR[0]]+[y for x,y in zip(TR,TR[1:]) if y[0]>x[0]+.004]+[(B0['selesai']+.28,'G'),(99,'G')]
+# gerak badan ditulis dalam waktu acuan; dilenturkan supaya jatuh tepat di kata yang sama
+AC=[(.80,'Halo'),(1.40,'namaku'),(2.06,'Jaka'),(3.42,'Mau'),(3.88,'dengar'),(4.35,'cerita'),(4.99,'dari'),(5.46,'kampungku')];KT={k:t for t,k in B0['kata']}
+XN=[0.]+[KT[k] for _,k in AC]+[B0['selesai'],B0['selesai']+3];XO=[.30]+[a for a,_ in AC]+[6.2,9.2]
+def visem(t):
+    a=t+.025
     for (t0,x),(t1,y) in zip(TR,TR[1:]):
         if t0<=a<t1: u=(a-t0)/(t1-t0);u=u*u*(3-2*u);return [lerp(p,q,u) for p,q in zip(SH[x],SH[y])]
     return SH['G']
@@ -27,7 +31,7 @@ def arm(K,t):
             u=sm(t0,t1,t);o=[p.lerp(q,u) for p,q in zip(x[:4],y[:4])];o[0]=o[0]+V((0,-.045,0))*math.sin(math.pi*u)*(x is not y);return o,(x[4] if u<.45 else y[4])
 bmp=lambda t,c,w:math.exp(-((t-c)/w)**2)
 def pose(t):
-    a=t+OFF;br=math.sin(t*2.3);b.root.location=(0,0,0);w=visem(a)
+    a=float(np.interp(t,XN,XO));br=math.sin(t*2.3);b.root.location=(0,0,0);w=visem(t);world.anim(t)
     wsh=.013*math.sin(t*1.05+.6)+.012*sm(4.9,5.4,a)-.006*sm(3.3,3.7,a);lean=sm(3.35,3.75,a)*(1-sm(5.0,5.5,a))
     b.hip.location=(wsh,0,.425+.002*br-.005*bmp(a,.86,.12)-.004*bmp(a,2.2,.12));b.hip.rotation_euler=(.03*lean,-wsh*2.2,-.05*sm(5,5.5,a))
     b.chest.rotation_euler=(.012*br+.075*lean-.03*bmp(a,.95,.25),wsh*3.2,.07*bmp(a,1.0,.5)-.16*sm(4.95,5.5,a)*(1-.45*sm(6.5,7,a)));b.chest.scale=(1+.006*br,1+.012*br,1+.004*br)
@@ -53,7 +57,7 @@ def frame(f):
 rset.setup(sc,W,H,SPP)
 if 'cek' in sys.argv:
     bad=[]
-    for f in range(168):
+    for f in range(DLG['frame']):
         frame(f);dg=bpy.context.evaluated_depsgraph_get()
         for k in(0,1):
             e=b.arm[k].evaluated_get(dg);me=e.to_mesh();v=np.array([x.co for x in me.vertices]);L=(v.max(0)-v.min(0)).max() if len(v) else 0;P=[p.co.to_3d() for p in b.arm[k].data.splines[0].points]

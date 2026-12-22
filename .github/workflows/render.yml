@@ -1,44 +1,50 @@
-name: Render paralel
+name: Buat video dari naskah
 on:
   workflow_dispatch:
     inputs:
-      adegan: {description: "File adegan (tanpa .py)", default: "talk"}
-      awal: {description: "Frame awal", default: "0"}
-      akhir: {description: "Frame akhir (tidak termasuk)", default: "168"}
+      naskah: {description: "File di folder naskah (tanpa .json)", default: "jaka_salam"}
       mesin: {description: "Jumlah mesin (maks 20)", default: "18"}
       lebar: {description: "Lebar", default: "1080"}
       tinggi: {description: "Tinggi", default: "1920"}
       sampel: {description: "Sampel", default: "8"}
 permissions: {contents: read}
 env:
-  ADEGAN: ${{ inputs.adegan }}
-  AWAL: ${{ inputs.awal }}
-  AKHIR: ${{ inputs.akhir }}
+  NASKAH: ${{ inputs.naskah }}
   MESIN: ${{ inputs.mesin }}
   LEBAR: ${{ inputs.lebar }}
   TINGGI: ${{ inputs.tinggi }}
   SAMPEL: ${{ inputs.sampel }}
 jobs:
-  bagi:
+  suara:
     runs-on: ubuntu-latest
-    outputs: {potongan: "${{ steps.p.outputs.potongan }}"}
+    timeout-minutes: 20
+    outputs: {potongan: "${{ steps.p.outputs.potongan }}", frame: "${{ steps.p.outputs.frame }}", adegan: "${{ steps.p.outputs.adegan }}"}
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/cache@v4
+        with: {path: "~/.cache", key: suara-supertonic3-v1}
+      - run: pip install -q supertonic==1.3.1 praat-parselmouth soundfile pyworld espeakng-loader "setuptools<81"
+      - run: python suara.py "naskah/$NASKAH.json" && python bg.py
       - id: p
         run: |
-          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          python - <<'P' >> "$GITHUB_OUTPUT"
           import os,json
-          a,b,n=int(os.environ['AWAL']),int(os.environ['AKHIR']),min(20,int(os.environ['MESIN']))
-          c=[a+(b-a)*i//n for i in range(n+1)]
-          print('potongan='+json.dumps([f'{x}-{y}' for x,y in zip(c,c[1:]) if y>x]))
+          D=json.load(open('out/dialog.json'));b,n=D['frame'],min(20,int(os.environ['MESIN']))
+          c=[b*i//n for i in range(n+1)]
+          print('potongan='+json.dumps([f'{x}-{y}' for x,y in zip(c,c[1:]) if y>x]));print('frame=%d'%b);print('adegan='+D['adegan'])
           P
+      - uses: actions/upload-artifact@v4
+        with: {name: suara, path: out/, retention-days: 7}
   render:
-    needs: bagi
+    needs: suara
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       max-parallel: 20
-      matrix: {potongan: "${{ fromJson(needs.bagi.outputs.potongan) }}"}
+      matrix: {potongan: "${{ fromJson(needs.suara.outputs.potongan) }}"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -47,25 +53,30 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 >/dev/null
           pip install -q -r requirements.txt
-      - env: {POTONGAN: "${{ matrix.potongan }}"}
+      - uses: actions/download-artifact@v4
+        with: {name: suara, path: out}
+      - env: {POTONGAN: "${{ matrix.potongan }}", ADEGAN: "${{ needs.suara.outputs.adegan }}"}
         run: |
           set -o pipefail
           python "$ADEGAN.py" "$LEBAR" "$TINGGI" "$SAMPEL" "$POTONGAN" f 2>&1 | grep -E "^F |Error|Traceback|  File"
       - uses: actions/upload-artifact@v4
         with: {name: "frame-${{ matrix.potongan }}", path: f/*.png, retention-days: 3, compression-level: 0}
   gabung:
-    needs: render
+    needs: [suara, render]
     runs-on: ubuntu-latest
     permissions: {contents: write}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: {pattern: frame-*, path: f, merge-multiple: true}
-      - run: |
+      - uses: actions/download-artifact@v4
+        with: {name: suara, path: out}
+      - env: {FRAME: "${{ needs.suara.outputs.frame }}"}
+        run: |
           which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           pip install -q --break-system-packages opencv-python-headless numpy
-          python3 join.py f "$AWAL" "$AKHIR"
+          python3 join.py f 0 "$FRAME"
       - uses: actions/upload-artifact@v4
         with: {name: video, path: video.mp4, retention-days: 14, compression-level: 0}
       - env: {GH_TOKEN: "${{ github.token }}"}
-        run: bash simpan.sh "$ADEGAN"
+        run: bash simpan.sh "$NASKAH"
