@@ -11,14 +11,14 @@ def headskin():
         f=t.math('MULTIPLY',t.ramp(t.math('DIVIDE',d.outputs['Value'],r),[(0,1.),(1,0.)],'EASE'),k);c=t.mix(f,c,lin('#c9543a'))
     t.col(c);return m
 class Boy:
-    TINGGI=1.;KEP=1.;KZ=.47;ALISGERAK=.008;MATA=.0092;ALIS=-.007;LEHER=1.;SLV=None;LIP='#a4563a'
+    TINGGI=1.;KEP=1.;KZ=.47;ALISGERAK=.008;MATA=.0092;ALIS=-.007;LEHER=.0455;LZ=.266;SLV=None;LIP='#a4563a'
     FACE=[('k',(.196,.188,.197,.045,.11)),('s',(0,-.190,-.022),(.027,.029,.023)),('s',(.2,.012,-.005),(.02,.036,.05),(0,.25,-.35)),('s',(-.2,.012,-.005),(.02,.036,.05),(0,-.25,.35))]
     def __init__(s):
         s.root=empty('root');s.root.scale=(s.TINGGI,)*3;s.hip=empty('hip',s.root,(0,0,.44));s.chest=empty('chest',s.hip,(0,0,.06));s.head=empty('head',s.chest,(0,0,.47))
         sk=s.sk=skinmat();hs=headskin()
         s.face=blob('face',s.FACE,.008,7,hs,s.head,1)
         me=s.face.data;s.bvh=BVHTree.FromPolygons([v.co for v in me.vertices],[p.vertices[:] for p in me.polygons])
-        s.neck=tube('neck',sk,6,s.chest);s.face.shape_key_add(name='B');kb=s.face.shape_key_add(name='jaw')
+        s.neck=tube('neck',sk,12,s.chest,8);s.face.shape_key_add(name='B');kb=s.face.shape_key_add(name='jaw')
         for v in kb.data:
             c=v.co;w=sm(-.075,-.125,c.z) if c.z<-.075 else 0;w*=sm(.06,-.06,c.y) if c.y<.06 else 0;c.z-=.017*w;c.y+=.003*w
         s.head.scale=(s.KEP,)*3;s.eyes();s.hair();s.mouthinit();s.brow();s.cloth();s.limbs()
@@ -122,7 +122,7 @@ class Boy:
         c=t.ramp(f,[(0,'#7a2f22'),(.16,'#d9c08a'),(.5,'#2f4a4a'),(.62,'#d9c08a'),(.86,'#d9c08a'),(.93,'#a8552f')],'CONSTANT');t.col(t.mix(t.math('MULTIPLY',t.noise(t.obj(),9.),.35),c,lin('#6b4a30')));t.bump(t.noise(t.obj(),16.,2.),.5,.02);s.lurik2=m2
         tb=blob('torso',[('s',(0,.005,.0),(.128,.1,.12)),('s',(0,0,.1),(.13,.1,.13)),('s',(0,.005,.2),(.115,.085,.08)),('s',(.105,.008,.2),(.055,.055,.05)),('s',(-.105,.008,.2),(.055,.055,.05)),('s',(0,.01,.255),(.068,.064,.03))],.0085,8,m,s.chest,1)
         dk=mat('trim','#5d241b',.8);r=tube('collar',dk,17,s.chest,3)
-        settube(r,[(.0665*math.sin(a),.017-.0645*math.cos(a),.272-.018*math.cos(a)) for a in np.linspace(0,2*math.pi,17)],[.0085]*17)
+        settube(r,[(.0580*math.sin(a),.014-.0565*math.cos(a),.277-.014*math.cos(a)) for a in np.linspace(0,2*math.pi,17)],[.0085]*17)
         bt=mat('button','#3b2415',.3)
         bv=BVHTree.FromPolygons([v.co for v in tb.data.vertices],[p.vertices[:] for p in tb.data.polygons])
         pl=tube('placket',dk,8,s.chest,3);Z=np.linspace(.25,-.02,8);settube(pl,[bv.ray_cast(V((0,-1,z)),V((0,1,0)))[0]+V((0,.002,0)) for z in Z],[.0055]*8)
@@ -148,7 +148,10 @@ class Boy:
         s.sar.data.vertices.foreach_set('co',np.array(co,'f').ravel());s.sar.data.update()
     def sethead(s,rot):
         s.head.rotation_euler=rot;R=Euler(rot).to_matrix();piv=V((0,.02,-.135));piv=piv*s.KEP;s.head.location=V((0,0,s.KZ))+piv-R@piv
-        a=V((0,.018,.20));e=s.head.location+R@V((0,.015,-.085))*s.KEP;settube(s.neck,[a.lerp(e,i/5) for i in range(6)],[x*s.LEHER for x in(.066,.0655,.063,.059,.058,.06)])
+        # leher: ramping di tengah, melebar halus ke bahu dan ke bawah dagu
+        b=V((0,.014,s.LZ));t=s.head.location+R@V((0,.005,-.159))*s.KEP;top=s.head.location+R@V((0,.018,-.13))*s.KEP;q=s.LEHER;d=t-b
+        U=(0,.10,.24,.42,.60,.78,.91,1.);F=(1.27,1.14,1.05,1.,1.,1.03,1.10,1.21)
+        settube(s.neck,[V((0,.010,s.LZ-.05)),b-V((0,.003,.014))]+[b+d*u for u in U]+[t.lerp(top,.35),top],[q*1.30,q*1.34]+[q*f for f in F]+[q*1.20,q*1.1])
     def limbs(s):
         sk=s.sk;s.arm=[];s.slv=[];s.leg=[];s.pnt=[];s.hand=[];s.foot=[];s.cuff=[]
         for sx in(-1,1):
@@ -164,9 +167,11 @@ class Boy:
                 th=V((-sx*.020,-.004,.012));q=th+V((-sx*.019,-.007,.015));w=q+V((-sx*.011,-.005,.016));pr+=[('c',th,q,.0112,.0086),('c',q,w,.0086,.0072)]
                 return blob('hand',pr,.0021,3,sk,s.chest)
             s.hand.append((hand(.62,6.),hand(.14,15.)))
-            pr=[('s',(0,.03,.03),(.032,.037,.03)),('s',(0,-.02,.027),(.034,.05,.024)),('s',(0,-.055,.02),(.039,.03,.018)),('c',(0,.025,.03),(0,.02,.075),.026,.024)]
-            for i,(x,r) in enumerate(((-.026,.0145),(-.009,.011),(.005,.0102),(.018,.0095),(.029,.0085))): pr.append(('s',(-x*-sx*-1 if False else x*sx,-.088+.006*i+(.0 if i else .002),.0135),(r,r*1.25,r)))
-            s.foot.append(blob('foot',pr,.0048,4,sk,s.root))
+            # kaki: lima jari terpisah, ibu jari di sisi dalam
+            pr=[('s',(0,.03,.029),(.030,.036,.029)),('s',(0,-.012,.027),(.031,.046,.024)),('s',(.002*sx,-.045,.0185),(.0395,.027,.0165)),('c',(0,.025,.03),(0,.02,.075),.026,.024)]
+            for x,y0,l,q,an in((-.0275,-.062,.034,.0112,-.05),(-.0072,-.064,.036,.0071,.03),(.0088,-.061,.033,.0068,.10),(.0233,-.055,.030,.0064,.19),(.0362,-.046,.027,.0060,.30)):
+                f=V((math.sin(an)*sx,-math.cos(an),0));b=V((x*sx,y0,.0145));m1=b+f*l*.55+V((0,0,.0012));e=b+f*l+V((0,0,.0095+q*.25-.0145));pr+=[('c',b,m1,q*.98,q*.95),('c',m1,e,q*.95,q*1.04)]
+            s.foot.append(blob('foot',pr,.0023,3,sk,s.root))
     @staticmethod
     def ik(a,c,l1,l2,pole):
         d=c-a;L=min(d.length,(l1+l2)*.999);dn=d.normalized();x=(l1*l1-l2*l2+L*L)/(2*L);h=math.sqrt(max(0,l1*l1-x*x))

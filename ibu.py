@@ -1,7 +1,7 @@
 from kit import *
 from boy import *
 class Ibu(Boy):
-    TINGGI=1.30;KEP=.80;ALIS=.004;ALISGERAK=.022;KZ=.452;LEHER=.80;LIP='#a8443a';SLV=[.034,.044,.0445,.041,.037,.034,.032,.033,.034]
+    TINGGI=1.30;KEP=.80;ALIS=.004;ALISGERAK=.022;KZ=.446;LEHER=.0395;LZ=.263;LIP='#a8443a';SLV=[.034,.044,.0445,.041,.037,.034,.032,.033,.034]
     FACE=[('k',(.193,.187,.199,.045,.15)),('s',(0,-.186,-.022),(.022,.027,.020)),('s',(.194,.012,-.012),(.018,.032,.046),(0,.25,-.35)),('s',(-.194,.012,-.012),(.018,.032,.046),(0,-.25,.35))]
     def hair(s):
         m=mat('hairI','#1b110d',.36,Specular_IOR_Level=.5);cap=mat('capI','#120a08',.8);gold=mat('gold','#d9a441',.28,Metallic=1.)
@@ -41,6 +41,12 @@ class Ibu(Boy):
             return V((x,-.06,z))
         for sx in(-1,1):
             o=tube('trim',tr,9,s.chest,3);Z=np.linspace(.258,.150,9);settube(o,[hit(sx*max(0,(z-.150)*.56),z)+V((0,-.001,0)) for z in Z],[.0062]*9)
+        # tepi kerah melingkar di belakang leher, menyambung kedua sisi V
+        o=tube('trimb',tr,21,s.chest,3);PB=[]
+        for g in np.linspace(-.12,math.pi+.12,21):
+            d=V((math.cos(g),math.sin(g),0));h=None;c=V((0,.010,.259))
+            h=bv.ray_cast(c+d*.3,-d)[0];PB.append((h if h else c+d*.055)+d*.0005)
+        settube(o,PB,[.0062]*21)
         o=tube('trim2',tr,7,s.chest,3);settube(o,[hit(0,z)+V((0,-.001,0)) for z in np.linspace(.150,-.07,7)],[.0055]*7)
         gold=bpy.data.materials['gold']
         for z in(.135,.085,.035): mesh('bros',V0*np.array((.011,.006,.011))+np.array(hit(0,z))+np.array((0,-.005,0)),F,gold,s.chest)
