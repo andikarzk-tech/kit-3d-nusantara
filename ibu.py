@@ -1,8 +1,8 @@
 from kit import *
 from boy import *
 class Ibu(Boy):
-    TINGGI=1.30;KEP=.80;ALIS=.004;ALISGERAK=.022;KZ=.446;LEHER=.0395;LZ=.263;LIP='#a8443a';SLV=[.034,.044,.0445,.041,.037,.034,.032,.033,.034]
-    FACE=[('k',(.193,.187,.199,.045,.15)),('s',(0,-.186,-.022),(.022,.027,.020)),('s',(.194,.012,-.012),(.018,.032,.046),(0,.25,-.35)),('s',(-.194,.012,-.012),(.018,.032,.046),(0,-.25,.35))]
+    TINGGI=1.30;KEP=.80;TLX=.189;ALIS=.004;ALISGERAK=.022;KZ=.446;LEHER=.0395;LZ=.263;LIP='#a8443a';SLV=[.034,.044,.0445,.041,.037,.034,.032,.033,.034]
+    FACE=[('k',(.193,.187,.199,.045,.15)),('s',(0,-.186,-.022),(.022,.027,.020))]
     def hair(s):
         m=mat('hairI','#1b110d',.36,Specular_IOR_Level=.5);cap=mat('capI','#120a08',.8);gold=mat('gold','#d9a441',.28,Metallic=1.)
         n=34000;u=rng.random(n)*2-1;a=rng.random(n)*2*math.pi;q=np.sqrt(1-u*u);d=np.stack([q*np.cos(a),q*np.sin(a),u],1);fr=-d[:,1]
@@ -21,7 +21,7 @@ class Ibu(Boy):
             P.append(np.stack([c*np.cos(b),y,c*np.sin(b)],1)*br*w[:,None]+bc)
         strands('sgh',np.stack(P,1),np.full((N,9),.0013),m,s.head)
         o=tube('pin',gold,3,s.head,3);settube(o,[(-.105,.20,.125),(0,.205,.15),(.112,.19,.165)],[.004,.004,.004]);mesh('pb',V0*.013+np.array((.118,.188,.168)),F,gold,s.head)
-        for x in(-1,1): mesh('ant',V0*np.array((.009,.009,.012))+np.array((x*.200,-.004,-.066)),F,gold,s.head)
+        for x in(-1,1): mesh('ant',V0*np.array((.009,.009,.012))+np.array((x*.199,.004,-.069)),F,gold,s.head)
         s.batik=batik(W=('#3a2416','#e6cfa0','#8a5a2e','#40281a'));s.plain=mat('stagen','#7d2f35',.7,Sheen_Weight=.4);NT(s.plain).bump(NT(s.plain).noise(NT(s.plain).obj(),40.),.4,.01)
     def cloth(s):
         def kebaya(nm):
@@ -30,23 +30,24 @@ class Ibu(Boy):
             pet=t.math('ADD',1.,t.math('MULTIPLY',t.math('COSINE',t.math('MULTIPLY',t.math('ARCTAN2',q[2],q[0]),5.)),.34));d2=t.math('DIVIDE',d,pet)
             c=t.ramp(d2,[(0,'#f2d27a'),(.09,'#f6c9b8'),(.20,'#e58d84'),(.29,'#c9655f'),(.32,'#2c7a74'),(1,'#26706b')],'CONSTANT');t.bump(t.math('ADD',t.noise(o,13.,2.),t.math('MULTIPLY',d,-.25)),.45,.018);return m,t,c
         m,t,c=kebaya('kebaya');x=t.n('SeparateXYZ',{'Vector':t.obj()}).outputs
-        lim=t.math('MULTIPLY',t.math('SUBTRACT',x[2],.150),.56);inV=t.math('MULTIPLY',t.math('LESS_THAN',t.math('ABSOLUTE',x[0]),lim),t.math('LESS_THAN',x[1],0.));t.col(t.mix(inV,c,lin('#b9754a')))
+        lim=t.math('MULTIPLY',t.math('SUBTRACT',x[2],.150),.56);inV=t.math('MULTIPLY',t.math('LESS_THAN',t.math('ABSOLUTE',x[0]),lim),t.math('LESS_THAN',x[1],0.));kul=t.math('MAXIMUM',inV,t.math('GREATER_THAN',x[2],.2625));t.col(t.mix(kul,c,lin('#b9754a')))
+        t.set(t.b.inputs['Subsurface Weight'],t.math('MULTIPLY',kul,.22));t.b.inputs['Subsurface Scale'].default_value=.03;t.b.inputs['Subsurface Radius'].default_value=(1,.35,.18)
+        t.set(t.b.inputs['Roughness'],t.math('SUBTRACT',.62,t.math('MULTIPLY',kul,.14)));t.set(t.b.inputs['Sheen Weight'],t.math('MULTIPLY',t.math('SUBTRACT',1.,kul),.35))
+        for q in t.t.nodes:
+            if q.type=='BUMP': t.set(q.inputs['Strength'],t.math('MULTIPLY',t.math('SUBTRACT',1.,kul),.45))
         m2,t2,c2=kebaya('kebaya2');t2.col(c2);s.lurik2=m2
-        tb=blob('torsoI',[('s',(0,.005,-.005),(.112,.092,.10)),('s',(0,.0,.07),(.112,.092,.10)),('s',(.045,-.035,.125),(.066,.062,.06)),('s',(-.045,-.035,.125),(.066,.062,.06)),('s',(0,.005,.20),(.108,.078,.072)),('s',(.103,.008,.2),(.047,.048,.045)),('s',(-.103,.008,.2),(.047,.048,.045)),('s',(0,.012,.25),(.058,.055,.03)),('s',(0,.005,-.07),(.128,.104,.05))],.008,10,m,s.chest,1)
+        tb=blob('torsoI',[('s',(0,.005,-.005),(.112,.092,.10)),('s',(0,.0,.07),(.112,.092,.10)),('s',(.045,-.035,.125),(.066,.062,.06)),('s',(-.045,-.035,.125),(.066,.062,.06)),('s',(0,.005,.20),(.108,.078,.072)),('s',(.103,.008,.2),(.047,.048,.045)),('s',(-.103,.008,.2),(.047,.048,.045)),('s',(0,.012,.25),(.058,.055,.03)),('c',(0,.012,.255),(0,.013,.345),.0425,.0410),('s',(0,.005,-.07),(.128,.104,.05))],.008,10,m,s.chest,1)
         bv=BVHTree.FromPolygons([v.co for v in tb.data.vertices],[p.vertices[:] for p in tb.data.polygons]);tr=mat('brokat','#e3b659',.45,Sheen_Weight=.3);V0,F=ico()
         def hit(x,z):
             for g in range(20):
                 h=bv.ray_cast(V((x,-1,z-g*.003)),V((0,1,0)))[0]
                 if h: return h
             return V((x,-.06,z))
-        for sx in(-1,1):
-            o=tube('trim',tr,9,s.chest,3);Z=np.linspace(.258,.150,9);settube(o,[hit(sx*max(0,(z-.150)*.56),z)+V((0,-.001,0)) for z in Z],[.0062]*9)
-        # tepi kerah melingkar di belakang leher, menyambung kedua sisi V
-        o=tube('trimb',tr,21,s.chest,3);PB=[]
-        for g in np.linspace(-.12,math.pi+.12,21):
-            d=V((math.cos(g),math.sin(g),0));h=None;c=V((0,.010,.259))
-            h=bv.ray_cast(c+d*.3,-d)[0];PB.append((h if h else c+d*.055)+d*.0005)
-        settube(o,PB,[.0062]*21)
+        # tepi kerah: satu pita utuh dari dada kanan, melingkari leher, ke dada kiri
+        Z=np.linspace(.150,.250,8);sisi=lambda sx:[hit(sx*max(0,(z-.150)*.56),z)+V((0,-.001,0)) for z in Z];PB=[]
+        for g in np.linspace(.10,math.pi-.10,15):
+            d=V((math.cos(g),math.sin(g),0));c=V((0,.010,.2605));h=bv.ray_cast(c+d*.3,-d)[0];PB.append((h if h else c+d*.055)+d*.0005)
+        L=sisi(1)+PB+sisi(-1)[::-1];o=tube('trim',tr,len(L),s.chest,3);settube(o,L,[.0062]*len(L))
         o=tube('trim2',tr,7,s.chest,3);settube(o,[hit(0,z)+V((0,-.001,0)) for z in np.linspace(.150,-.07,7)],[.0055]*7)
         gold=bpy.data.materials['gold']
         for z in(.135,.085,.035): mesh('bros',V0*np.array((.011,.006,.011))+np.array(hit(0,z))+np.array((0,-.005,0)),F,gold,s.chest)
@@ -67,3 +68,6 @@ class Ibu(Boy):
         s.sar.data.vertices.foreach_set('co',np.array(co,'f').ravel());s.sar.data.update()
     def setleg(s,k,foot,pitch,yaw=0.):
         super().setleg(k,foot,pitch,yaw);p=s.leg[k].data.splines[0].points;a=p[0].co.to_3d();b=s.foot[k].matrix_local@V((0,.02,.072));a.x*=.6;settube(s.leg[k],[a.lerp(b,i/12) for i in range(13)],[.030]*8+[.028,.027,.0265,.0265,.0265])
+    def sethead(s,rot):
+        super().sethead(rot);P=s.neck.data.splines[0].points  # bagian bawah leher sudah satu dengan dada; tabung hanya melebar di bawah dagu
+        for i,q in enumerate((.6,.6,.7,.78,.84,.90,.95,1.0,1.09,1.20,1.2,1.1)): P[i].radius=s.LEHER*q
