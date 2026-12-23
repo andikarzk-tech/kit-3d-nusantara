@@ -43,8 +43,8 @@ def pose(t):
     bl=max(bmp(a,c,.05) for c in(.5,1.42,3.1,4.32,5.26,6.55))
     b.lids(max(0,(.95+.13*q+.1*bmp(a,.95,.2)-.10*sm(6.2,6.6,a))*(1-bl)),joy*.7,max(-.3,min(.3,-yaw*.55-.30*lk+.05)),.02-nod*.5)
     b.setbrow(.30+.75*bmp(a,.95,.3)+.85*q+.35*bmp(a,2.3,.3)+.5*bmp(a,5.6,.35)+.3*sm(6.2,6.6,a),.12*q);b.setmouth(*w)
-    for k in(0,1): sx=(-1,1)[k];kk=b.setleg(k,(sx*.066,-.03 if k else .02,0),0,sx*.2)
-    b.setsar(.006*math.sin(t*1.7)-wsh*.4,.004*math.sin(t*2.1),.035,.035)
+    for k in(0,1): sx=(-1,1)[k];kk=b.setleg(k,(sx*.066,-.03 if k else .02,0),0,sx*.2,.169)
+    b.setsar(.006*math.sin(t*1.7)-wsh*.4,.004*math.sin(t*2.1),.004,.004)
     for k,K in((0,KL),(1,KR)):
         (tg,pl,pm,hd),o=arm(K,a)
         if k==1:

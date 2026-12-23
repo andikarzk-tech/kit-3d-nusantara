@@ -190,11 +190,11 @@ class Boy:
                 h=blob('hand',pr,.0021,3,sk,s.chest);h['kuku']=kuku('kukuT',NL,nk,h).name;return h
             s.hand.append((hand(.62,6.),hand(.14,15.),hand(.1,3.,True)))
             # kaki: lima jari terpisah, ibu jari di sisi dalam
-            pr=[('s',(0,.03,.029),(.030,.036,.029)),('s',(0,-.012,.027),(.031,.046,.024)),('s',(.002*sx,-.045,.0185),(.0395,.027,.0165)),('c',(0,.025,.03),(0,.02,.075),.026,.024)]
+            pr=[telapak(sx),('c',(0,.021,.040),(0,.020,.071),.0232,.0212)]
             NL=[]
-            for x,y0,l,q,an in((-.0275,-.062,.034,.0112,-.05),(-.0072,-.064,.036,.0071,.03),(.0088,-.061,.033,.0068,.10),(.0233,-.055,.030,.0064,.19),(.0362,-.046,.027,.0060,.30)):
+            for x,y0,l,q,an in((-.0250,-.060,.034,.0108,-.04),(-.0058,-.062,.036,.0070,.03),(.0092,-.060,.032,.0066,.09),(.0225,-.055,.028,.0062,.17),(.0340,-.047,.024,.0058,.27)):
                 f=V((math.sin(an)*sx,-math.cos(an),0));b=V((x*sx,y0,.0145));m1=b+f*l*.55+V((0,0,.0012));e=b+f*l+V((0,0,.0095+q*.25-.0145));pr+=[('c',b,m1,q*.98,q*.95),('c',m1,e,q*.95,q*1.04)];NL.append((e,f+V((0,0,-.25)),(0,0,1),q))
-            s.foot.append(blob('foot',pr,.0023,3,sk,s.root));kuku('kukuK',NL,nk,s.foot[-1])
+            s.foot.append(blob('foot',pr,.0022,5,sk,s.root));kuku('kukuK',NL,nk,s.foot[-1])
     @staticmethod
     def ik(a,c,l1,l2,pole):
         d=c-a;L=min(d.length,(l1+l2)*.999);dn=d.normalized();x=(l1*l1-l2*l2+L*L)/(2*L);h=math.sqrt(max(0,l1*l1-x*x))
@@ -216,11 +216,11 @@ class Boy:
         x=(-n).cross(d).normalized();mt=M((x,-n,d)).transposed().to_4x4();mt.translation=w-d*.004
         for i,h in enumerate(s.hand[k]): h.matrix_local=mt;h.hide_render=i!=int(openh);bpy.data.objects[h['kuku']].hide_render=h.hide_render
         return mt
-    def setleg(s,k,foot,pitch,yaw=0.):
+    def setleg(s,k,foot,pitch,yaw=0.,L=.19):
         sx=(-1,1)[k];hp=s.root.matrix_world.inverted()@s.hip.matrix_world@V((sx*.062,.0,-.02))
-        Rm=Euler((pitch,0,yaw)).to_matrix();f=V(foot);ank=f+Rm@V((0,.02,.072));kn,an=s.ik(hp,ank,.19,.19,V((sx*.12,-1,0)));p=s.path(hp,kn,an,13)
-        settube(s.leg[k],p,[lerp(.045,.0265,i/12) for i in range(13)])
-        settube(s.pnt[k],p[:9]+[p[9]]*4,[.054,.055,.056,.056,.057,.057,.057,.058,.06,.0605,.0605,.0605,.0605])
+        Rm=Euler((pitch,0,yaw)).to_matrix();f=V(foot);ank=f+Rm@V((0,.02,.072));kn,an=s.ik(hp,ank,L,L,V((sx*.12,-1,0)));p=s.path(hp,kn,an,13)
+        settube(s.leg[k],p[:12]+[an-Rm@V((0,-.001,.030))],[.045,.044,.043,.041,.0385,.0365,.0355,.0350,.0335,.0300,.0262,.0236,.0225])
+        settube(s.pnt[k],p[:9]+[p[9]]*4,[.054,.055,.056,.056,.056,.0555,.055,.0545,.054,.0535,.0535,.0535,.0535])
         mt=Rm.to_4x4();mt.translation=an-Rm@V((0,.02,.072));s.foot[k].matrix_local=mt
         return kn-hp
     def lids(s,o,lo=.0,gx=0.,gz=0.):
@@ -229,6 +229,19 @@ class Boy:
             s.gl[i].hide_render=o<.62;s.gl[i].rotation_euler=(-gz,0,gx-s.eyaw[i]*.75)
             s.eye[i].rotation_euler=(-gz,0,gx-s.eyaw[i]*.75)
             s.up[i].rotation_euler=(math.radians(lerp(24,-46,o))*1.0-gz*.35,(-1,1)[i]*.17,0);s.lo[i].rotation_euler=(math.pi+math.radians(lerp(20,52-lo*24,min(1,o*3))),0,0)
+def telapak(sx):
+    """badan kaki dari tumit ke pangkal jari: penampang halus, alas rata, lengkung di sisi dalam"""
+    from scipy.interpolate import PchipInterpolator as Pc
+    Y=np.array((-.0720,-.0660,-.056,-.044,-.028,-.010,.010,.028,.042,.051,.0555));W=np.array((.022,.0335,.0385,.0375,.0325,.0285,.0268,.0262,.0225,.0140,.0030))
+    T=np.array((.0160,.0200,.0240,.0290,.0375,.0480,.0580,.0610,.0520,.0360,.0220));B=np.array((.0060,.0025,.0010,.0008,.0010,.0012,.0008,.0005,.0020,.0075,.0170));X=np.array((-.001,0,.0015,.0015,.001,.0,-.0005,0,0,0,0))
+    ys=np.linspace(Y[0],Y[-1],46);w,t,b,xc=[Pc(Y,q)(ys) for q in(W,T,B,X)];N=36;vs=[]
+    for y,a,h,l,x0 in zip(ys,w,t,b,xc):
+        for i in range(N):
+            g=2*math.pi*i/N;c,d=math.cos(g),math.sin(g);m=l+(h-l)*.40
+            z=m+(h-m)*abs(d)**1.05 if d>0 else m-(m-l)*abs(d)**.55
+            vs.append(((x0+a*math.copysign(abs(c)**(.92 if d>0 else .75),c))*sx,y,z))
+    n=len(ys);fs=[[j*N+i,j*N+(i+1)%N,(j+1)*N+(i+1)%N,(j+1)*N+i] for j in range(n-1) for i in range(N)]+[list(range(N))[::-1],[(n-1)*N+i for i in range(N)]]
+    return ('m',vs,fs if sx>0 else [f[::-1] for f in fs])
 def kuku(name,L,m,parent):
     """L: (ujung ruas, arah jari, arah punggung, jari-jari)"""
     P,F=ico();vs=[];fs=[]

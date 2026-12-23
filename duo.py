@@ -40,7 +40,7 @@ class Lakon:
         b.lids(max(0,buka*(1-bl)),senyum,max(-.30,min(.30,(y-hy))),max(-.16,min(.25,p*.4-nod*.4)));b.setbrow(alis,sedih);m=visem(s.n,t);b.setmouth(*m)
         s.lutut=[]
         for k in(0,1):
-            sx=(-1,1)[k];th,z=kaki[k];g=V((sx*.066,.02*(-1 if k else 1),0));q=M.Rotation(th-yaw,3,'Z')@g;q.z=z;s.lutut.append(max(.035,(-b.setleg(k,q,0,(th-yaw)+sx*.18).y-.015)*1.25))
+            sx=(-1,1)[k];th,z=kaki[k];g=V((sx*.066,.02*(-1 if k else 1),0));q=M.Rotation(th-yaw,3,'Z')@g;q.z=z;s.lutut.append(max(.004,(-b.setleg(k,q,0,(th-yaw)+sx*.18,.1690).y-.02)*1.15))
 def campur(K,t):
     for (t0,x),(t1,y) in zip(K,K[1:]):
         if t0<=t<t1: u=sm(t0,t1,t);o=[p.lerp(q,u) for p,q in zip(x[:4],y[:4])];o[0]=o[0]+(V((0,-.04,0))*math.sin(math.pi*u) if x is not y else V((0,0,0)));return o,(x[4] if u<.45 else y[4])

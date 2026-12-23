@@ -72,6 +72,7 @@ def blob(name,prims,voxel,it,m,parent=None,sub=0):
             w,dp,h,pip,tir=p[1];B=bmesh.new();bmesh.ops.create_icosphere(B,subdivisions=5,radius=1);B.verts.ensure_lookup_table();S=np.array([v.co for v in B.verts]);z=S[:,2]
             g=np.exp(-((z+.42)/.42)**2);u=np.clip((-z-.15)/.85,0,1);u=u*u*(3-2*u);kx=1+pip*g-tir*u;ky=1+pip*.55*g*(S[:,1]<0)-tir*.35*u
             vs.append(np.stack([S[:,0]*w*kx,S[:,1]*dp*ky,z*h+.02],1));fs.extend([[v.index+n for v in f.verts] for f in B.faces]);n+=len(S);B.free()
+        elif p[0]=='m': vs.append(np.asarray(p[1],float));fs.extend([[i+n for i in f] for f in p[2]]);n+=len(p[1])
         elif p[0]=='s': add(p[1],p[2] if hasattr(p[2],'__len__') else(p[2],)*3,p[3] if len(p)>3 else None)
         else:
             a,b=np.array(p[1],float),np.array(p[2],float);k=max(3,int(np.linalg.norm(b-a)/min(p[3],p[4])*2.5))

@@ -66,8 +66,9 @@ class Ibu(Boy):
                 a=2*math.pi*i/n;x,y=math.cos(a),math.sin(a);w=math.exp(-((x-.25)/.22)**2)*max(0,-y);fo=.0065*math.sin(x*62)*w*sm(.02,.3,v)+.004*math.sin(a*5+1)*v
                 co.append(((rx+fo)*x+sw*v*v,(ry+fo*1.4)*y+swy*v*v+.004,.050-.425*v))
         s.sar.data.vertices.foreach_set('co',np.array(co,'f').ravel());s.sar.data.update()
-    def setleg(s,k,foot,pitch,yaw=0.):
-        kn=super().setleg(k,foot,pitch,yaw);p=s.leg[k].data.splines[0].points;a=p[0].co.to_3d();b=s.foot[k].matrix_local@V((0,.02,.072));a.x*=.6;settube(s.leg[k],[a.lerp(b,i/12) for i in range(13)],[.030]*8+[.028,.027,.0265,.0265,.0265]);return kn
+    def setleg(s,k,foot,pitch,yaw=0.,L=.19):
+        kn=super().setleg(k,foot,pitch,yaw,L);p=s.leg[k].data.splines[0].points;a=p[0].co.to_3d();m=s.foot[k].matrix_local;b=m@V((0,.02,.072));a.x*=.6
+        settube(s.leg[k],[a.lerp(b,i/11) for i in range(12)]+[m@V((0,.021,.042))],[.030]*8+[.028,.0262,.0245,.0232,.0225]);return kn
     def sethead(s,rot):
         super().sethead(rot);P=s.neck.data.splines[0].points  # bagian bawah leher sudah satu dengan dada; tabung hanya melebar di bawah dagu
         for i,q in enumerate((.6,.6,.7,.78,.84,.90,.95,1.0,1.09,1.20,1.2,1.1)): P[i].radius=s.LEHER*q
