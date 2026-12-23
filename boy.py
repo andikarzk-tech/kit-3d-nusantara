@@ -137,7 +137,7 @@ class Boy:
         c=t.mix(t.math('MULTIPLY',t.noise(o,9.),.35),c,lin('#6b4a30'));t.col(c)
         w=t.noise(t.n('Mapping',{'Vector':o,'Scale':(260,260,420)}).outputs[0],1.,1.);t.bump(t.math('ADD',t.math('MULTIPLY',w,.12),t.noise(o,11.,2.)),.55,.022);s.lurik=m
         m2=mat('lurik2','#c9b48c',.85,Sheen_Weight=.3);t=NT(m2);x=t.n('SeparateXYZ',{'Vector':t.n('TexCoord').outputs['UV']}).outputs;f=t.math('FRACT',t.math('MULTIPLY',x[1],9.))
-        c=t.ramp(f,[(0,'#7a2f22'),(.16,'#d9c08a'),(.5,'#2f4a4a'),(.62,'#d9c08a'),(.86,'#d9c08a'),(.93,'#a8552f')],'CONSTANT');t.col(t.mix(t.math('MULTIPLY',t.noise(t.obj(),9.),.35),c,lin('#6b4a30')));t.bump(t.noise(t.obj(),16.,2.),.5,.02);s.lurik2=m2
+        c=t.ramp(f,[(0,'#7a2f22'),(.16,'#d9c08a'),(.5,'#2f4a4a'),(.62,'#d9c08a'),(.86,'#d9c08a'),(.93,'#a8552f')],'CONSTANT');t.col(t.mix(t.math('MULTIPLY',t.noise(t.kain(.27,.044),9.),.35),c,lin('#6b4a30')));t.bump(t.noise(t.kain(.27,.044),16.,2.),.5,.02);s.lurik2=m2
         tb=blob('torso',[('s',(0,.005,.0),(.128,.1,.12)),('s',(0,0,.1),(.13,.1,.13)),('s',(0,.005,.2),(.115,.085,.08)),('s',(.105,.008,.2),(.055,.055,.05)),('s',(-.105,.008,.2),(.055,.055,.05)),('s',(0,.01,.255),(.068,.064,.03))],.0085,8,m,s.chest,1)
         dk=mat('trim','#5d241b',.8);r=tube('collar',dk,17,s.chest,3)
         settube(r,[(.0580*math.sin(a),.014-.0565*math.cos(a),.277-.014*math.cos(a)) for a in np.linspace(0,2*math.pi,17)],[.0085]*17)
@@ -147,7 +147,7 @@ class Boy:
         P,F=ico()
         for z in(.2,.13,.06):
             q=bv.ray_cast(V((0,-1,z)),V((0,1,0)))[0];mesh('b',P*np.array((.0105,.006,.0105))+np.array(q)+np.array((0,-.004,0)),F,bt,s.chest)
-        s.pant=mat('pant','#3a2f3a',.9);NT(s.pant).bump(NT(s.pant).noise(NT(s.pant).obj(),16.),.5,.02)
+        s.pant=mat('pant','#3a2f3a',.9);NT(s.pant).bump(NT(s.pant).noise(NT(s.pant).n('Mapping',{'Vector':NT(s.pant).n('TexCoord').outputs['UV'],'Scale':(.3,.35,1)}).outputs[0],16.),.5,.02)
         # sarung batik melilit pinggang
         s.sarN=(72,12);n,k=s.sarN;vs=[(0,0,0)]*(n*(k+1));fs=[[j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i] for j in range(k) for i in range(n)]
         s.sar=mesh('sarung',vs,fs,s.batik,s.hip);setuv(s.sar,lambda p,v:((((v%n) if not((v%n)==0 and p%n==n-1) else n)-n/4)/n*2*math.pi*.152*17.8,(v//n)/k*.205*17.8))
@@ -173,7 +173,7 @@ class Boy:
     def limbs(s):
         sk=s.sk;s.arm=[];s.slv=[];s.leg=[];s.pnt=[];s.hand=[];s.foot=[];s.tekuk=[];s.cuff=[]
         for sx in(-1,1):
-            s.arm.append(tube('arm',sk,13,s.chest));s.slv.append(tube('slv',s.lurik2,9,s.chest));s.leg.append(tube('leg',sk,13,s.root));s.pnt.append(tube('pnt',s.pant,13,s.root))
+            s.arm.append(tube('arm',sk,13,s.chest));s.slv.append(lengan_kain('slv',s.lurik2,9,s.chest));s.leg.append(tube('leg',sk,13,s.root));s.pnt.append(tube('pnt',s.pant,13,s.root))
             nk=mat('kuku','#d99a78',.28,Coat_Weight=.35,Coat_Roughness=.1) if 'kuku' not in bpy.data.materials else bpy.data.materials['kuku']
             # tangan: +Z lokal = arah jari, -Y = telapak, ibu jari ke arah -sx
             def hand(curl,spr,tunjuk=False):
@@ -261,6 +261,7 @@ def batik(uv=True,sc=1.,W=('#4a2412','#e8cf9c','#b9793c','#2a1710')):
     m=mat('batik','#4a2a1a',.8,Sheen_Weight=.25);t=NT(m)
     if uv: x=t.n('SeparateXYZ',{'Vector':t.n('TexCoord').outputs['UV']}).outputs;a,c=x[0],x[1]
     else: x=t.n('SeparateXYZ',{'Vector':t.obj()}).outputs;a,c=t.math('MULTIPLY',x[0],19*sc),t.math('MULTIPLY',x[2],19*sc)
+    kn=t.n('Mapping',{'Vector':t.n('TexCoord').outputs['UV'],'Scale':(1/17.8,1/17.8,1)}).outputs[0] if uv else t.obj()
     f=lambda q:t.math('ABSOLUTE',t.math('SUBTRACT',t.math('FRACT',q),.5));ax,ay=f(a),f(c)
     d1=t.math('MULTIPLY',t.math('ADD',ax,ay),.7071);d2=t.math('MULTIPLY',t.math('SUBTRACT',ax,ay),.7071)
     sq=lambda q,k:t.math('POWER',t.math('ABSOLUTE',t.math('DIVIDE',q,k)),2.)
@@ -268,8 +269,8 @@ def batik(uv=True,sc=1.,W=('#4a2412','#e8cf9c','#b9793c','#2a1710')):
     col=t.ramp(t.math('MULTIPLY',e,.5),[(0,W[0]),(.12,W[1]),(.40,W[2]),(.46,W[1]),(.50,W[3]),(1,W[3])],'CONSTANT')
     o=t.math('SQRT',t.math('ADD',sq(ax,1.),sq(ay,1.)));col=t.mix(t.ramp(o,[(0,1.),(.045,0.)],'CONSTANT'),col,lin('#d9a45c'))
     cx=t.math('SQRT',t.math('ADD',sq(t.math('SUBTRACT',ax,.5),1.),sq(ay,1.)));col=t.mix(t.ramp(cx,[(0,1.),(.05,0.)],'CONSTANT'),col,lin('#b9793c'))
-    t.col(t.mix(t.math('MULTIPLY',t.noise(t.obj(),20.),.25),col,lin('#5a3a22')))
-    t.bump(t.noise(t.obj(),14.,2.),.35,.015);return m
+    t.col(t.mix(t.math('MULTIPLY',t.noise(kn,20.),.25),col,lin('#5a3a22')))
+    t.bump(t.noise(kn,14.,2.),.35,.015);return m
 def setuv(o,f):
     me=o.data;u=me.uv_layers.new(name='UVMap')
     for p in me.polygons:

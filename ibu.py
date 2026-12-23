@@ -6,27 +6,29 @@ class Ibu(Boy):
     def hair(s):
         m=mat('hairI','#1b110d',.36,Specular_IOR_Level=.5);cap=mat('capI','#120a08',.8);gold=mat('gold','#d9a441',.28,Metallic=1.)
         n=34000;u=rng.random(n)*2-1;a=rng.random(n)*2*math.pi;q=np.sqrt(1-u*u);d=np.stack([q*np.cos(a),q*np.sin(a),u],1);fr=-d[:,1]
-        def line(fr,x): return np.where(fr>.25,.60-.10*np.abs(x)*(fr>.25)+.03*(1-np.clip(np.abs(x)*4,0,1)),np.where(fr>-.12,.08+.50*np.clip((fr+.12)/.37,0,1),-.50))
-        d=d[d[:,2]>line(fr,d[:,0])];B=np.array((0,.93,.36));B/=np.linalg.norm(B);E=np.array((.1965,.1895,.1985));C=np.array((0,0,.02));om=np.arccos(np.clip(d@B,-1,1));k=om>.12;d,om=d[k],om[k];L=np.minimum(om,.95)[:,None]
-        T=B-d*(d@B)[:,None];T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9;h=.002+.006*rng.random(len(d));P=[]
+        az=np.radians(np.array((0,8,25,45,62,76,88,100,180.)));zz=np.array((.735,.725,.665,.525,.365,.200,.030,-.42,-.50))
+        def line(fr,x): return np.interp(np.arctan2(np.abs(x),fr),az,zz)
+        d=d[d[:,2]>line(fr,d[:,0])];B=np.array((0,.86,.52));B/=np.linalg.norm(B);E=np.array((.1965,.1895,.1985));C=np.array((0,0,.02));om=np.arccos(np.clip(d@B,-1,1));k=om>.12;d,om=d[k],om[k];L=np.minimum(om,.95)[:,None]
+        T=B-d*(d@B)[:,None];T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9;h=.002+.006*rng.random(len(d));P=[];tep=np.clip((d[:,2]-line(-d[:,1],d[:,0]))/.16,0,1);vol=.052*np.sqrt(tep)*(1-.45*np.exp(-(d[:,0]/.05)**2)*(d[:,1]<.3))
         for i in range(8):
-            v=i/7;g=d*np.cos(L*v)+T*np.sin(L*v);P.append(g*E*(1+(h*np.sin(math.pi*min(1,v*1.0+.05))/.19+.012*np.sin(d[:,0]*24+om*2)*.35)[:,None])+C)
+            v=i/7;g=d*np.cos(L*v)+T*np.sin(L*v);P.append(g*E*(1+(h*np.sin(math.pi*min(1,v*1.0+.05))/.19+.012*np.sin(d[:,0]*24+om*2)*.35+vol*(1-.35*v))[:,None])+C)
         P,ok=potong(np.stack(P,1));strands('hairI',P,np.linspace(1,.55,8)[None]*np.full((len(P),1),.0013),m,s.head)
         V0,F=ico();lp=lambda v:v[2]>float(line(np.array(-v[1]),np.array(v[0])))+.03
         mesh('capI',V0*np.array((.1955,.1885,.1975))+C,[f for f in F if all(lp(V0[i]) and not di_telinga(V0[i]*.195+C) for i in f)],cap,s.head)
         # sanggul: untaian melingkar pada elipsoid
-        bc=np.array((0,.205,.075));br=np.array((.088,.062,.080));mesh('sg',V0*br*.97+bc,F,cap,s.head);N=6500;lat=rng.uniform(-1.25,1.25,N);ph=rng.random(N)*6.283;ln=.9+.7*rng.random(N);P=[]
+        bc=np.array((0,.178,.150));br=np.array((.092,.068,.084));mesh('sg',V0*br*.97+bc,F,cap,s.head);N=6500;lat=rng.uniform(-1.25,1.25,N);ph=rng.random(N)*6.283;ln=.9+.7*rng.random(N);P=[]
         for i in range(9):
             v=i/8;b=ph+ln*v;l=lat+.35*np.sin(b*1.+lat*2)*.5;y=np.sin(l);c=np.cos(l);w=1.+.035*np.sin(lat*9+b*1.5)+.012*np.sin(math.pi*v)
             P.append(np.stack([c*np.cos(b),y,c*np.sin(b)],1)*br*w[:,None]+bc)
         strands('sgh',np.stack(P,1),np.full((N,9),.0013),m,s.head)
-        o=tube('pin',gold,3,s.head,3);settube(o,[(-.105,.20,.125),(0,.205,.15),(.112,.19,.165)],[.004,.004,.004]);mesh('pb',V0*.013+np.array((.118,.188,.168)),F,gold,s.head)
+        o=tube('pin',gold,3,s.head,3);settube(o,[(-.108,.175,.198),(0,.180,.222),(.116,.167,.238)],[.004,.004,.004]);mesh('pb',V0*.013+np.array((.122,.165,.241)),F,gold,s.head)
         for x in(-1,1): mesh('ant',V0*np.array((.009,.009,.012))+np.array((x*.199,.004,-.069)),F,gold,s.head)
         s.batik=batik(W=('#3a2416','#e6cfa0','#8a5a2e','#40281a'));s.plain=mat('stagen','#7d2f35',.7,Sheen_Weight=.4);NT(s.plain).bump(NT(s.plain).noise(NT(s.plain).obj(),40.),.4,.01)
     def cloth(s):
-        def kebaya(nm):
-            m=mat(nm,'#2f7f78',.62,Sheen_Weight=.35);t=NT(m);o=t.obj();v=t.n('TexVoronoi',{'Vector':t.n('Mapping',{'Vector':o,'Scale':(24,24,24)}).outputs[0],'Scale':1.});v.inputs['Randomness'].default_value=.55;d=v.outputs[0]
+        def kebaya(nm,lengan=False):
+            m=mat(nm,'#2f7f78',.62,Sheen_Weight=.35);t=NT(m);o=t.kain(.29,.037) if lengan else t.obj();v=t.n('TexVoronoi',{'Vector':t.n('Mapping',{'Vector':o,'Scale':(24,24,24)}).outputs[0],'Scale':1.});v.inputs['Randomness'].default_value=.55;d=v.outputs[0]
             vs=t.n('VectorMath',operation='SUBTRACT');t.set(vs.inputs[0],t.n('Mapping',{'Vector':o,'Scale':(24,24,24)}).outputs[0]);t.set(vs.inputs[1],v.outputs['Position']);q=t.n('SeparateXYZ',{'Vector':vs.outputs[0]}).outputs
+            if lengan: tg=t.math('SUBTRACT',t.math('MULTIPLY',q[1],t.math('COSINE',t.sudut)),t.math('MULTIPLY',q[0],t.math('SINE',t.sudut)));q=[tg,None,q[2]]
             pet=t.math('ADD',1.,t.math('MULTIPLY',t.math('COSINE',t.math('MULTIPLY',t.math('ARCTAN2',q[2],q[0]),5.)),.34));d2=t.math('DIVIDE',d,pet)
             c=t.ramp(d2,[(0,'#f2d27a'),(.09,'#f6c9b8'),(.20,'#e58d84'),(.29,'#c9655f'),(.32,'#2c7a74'),(1,'#26706b')],'CONSTANT');t.bump(t.math('ADD',t.noise(o,13.,2.),t.math('MULTIPLY',d,-.25)),.45,.018);return m,t,c
         m,t,c=kebaya('kebaya');x=t.n('SeparateXYZ',{'Vector':t.obj()}).outputs
@@ -35,7 +37,7 @@ class Ibu(Boy):
         t.set(t.b.inputs['Roughness'],t.math('SUBTRACT',.62,t.math('MULTIPLY',kul,.14)));t.set(t.b.inputs['Sheen Weight'],t.math('MULTIPLY',t.math('SUBTRACT',1.,kul),.35))
         for q in t.t.nodes:
             if q.type=='BUMP': t.set(q.inputs['Strength'],t.math('MULTIPLY',t.math('SUBTRACT',1.,kul),.45))
-        m2,t2,c2=kebaya('kebaya2');t2.col(c2);s.lurik2=m2
+        m2,t2,c2=kebaya('kebaya2',True);t2.col(c2);s.lurik2=m2
         tb=blob('torsoI',[('s',(0,.005,-.005),(.112,.092,.10)),('s',(0,.0,.07),(.112,.092,.10)),('s',(.045,-.035,.125),(.066,.062,.06)),('s',(-.045,-.035,.125),(.066,.062,.06)),('s',(0,.005,.20),(.108,.078,.072)),('s',(.103,.008,.2),(.047,.048,.045)),('s',(-.103,.008,.2),(.047,.048,.045)),('s',(0,.012,.25),(.058,.055,.03)),('c',(0,.012,.255),(0,.013,.345),.0425,.0410),('s',(0,.005,-.07),(.128,.104,.05))],.008,10,m,s.chest,1)
         bv=BVHTree.FromPolygons([v.co for v in tb.data.vertices],[p.vertices[:] for p in tb.data.polygons]);tr=mat('brokat','#e3b659',.45,Sheen_Weight=.3);V0,F=ico()
         def hit(x,z):

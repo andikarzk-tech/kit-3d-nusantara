@@ -46,6 +46,13 @@ if 'cek' in sys.argv:
                 if .14<fz<.34: R.setdefault((P.n,k,math.floor(ph)),[]).append(w.xy.copy())
                 R.setdefault((P.n,'z'),[]).append(zs)
         R.setdefault('tangan',[]).append((J.chest.matrix_world@J.hand[0][0].matrix_local.translation-titik(t)).length);R.setdefault('tanganI',[]).append((I.chest.matrix_world@I.hand[1][0].matrix_local.translation-titik(t)).length)
+    # motif: seberapa jauh titik kain berputar mengelilingi lengan (derajat) terhadap arah luar badan
+    for P in(PI_,PJ):
+        for k in(0,1):
+            Z=[]
+            for f in range(0,DLG['frame'],2):
+                pose(f/FPS);o=P.o.slv[k];n,seg,ring=o['kain'];v=[o.data.vertices[8*seg+i].co for i in range(seg)];c=sum(v,V())/seg;e=(v[0]-c).normalized();ax=(sum([o.data.vertices[9*seg+i].co for i in range(seg)],V())/seg-c).normalized();rf=(ax.cross(V((0,1,0))) if abs(ax.y)<.8 else ax.cross(V((1,0,0)))).normalized();Z.append(math.degrees(math.atan2(e.dot(ax.cross(rf)),e.dot(rf))))
+            Z=np.unwrap(np.radians(Z));print('putaran motif lengan',P.n,k,'derajat maks',round(math.degrees(Z.max()-Z.min()),1))
     for n in('ibu','jaka'):
         g_=[max((a-b).length for a in q for b in q)*1000 for k,q in R.items() if isinstance(k,tuple) and k[0]==n and k[1]!='z' and len(q)>1];print('geser telapak',n,'maks mm',round(max(g_),1),'| telapak terendah mm',round(min(R[(n,'z')])*1000,1))
     print('jarak pergelangan ke titik gandeng Jaka',round(min(R['tangan']),3),round(max(R['tangan']),3),'Ibu',round(min(R['tanganI']),3),round(max(R['tanganI']),3));print('potongan',[round(q*24) for q in(C1,C2,C3,END)]);sys.exit()
