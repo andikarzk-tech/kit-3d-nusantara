@@ -1,13 +1,14 @@
-"""Audisi tawa: beberapa cara menulis tawa, diukur jumlah denyut 'ha' dan panjangnya."""
-import os,json,numpy as np,soundfile as sf
-from supertonic import TTS
-os.makedirs('out',exist_ok=True);t=TTS();R=[]
-C=["<laugh>","<laugh> <laugh>","Ha ha ha! <laugh>","Hahaha!","<laugh> Hahaha!","Haha, <laugh>"]
-for v in('F5','M3'):
-    st=t.get_voice_style(voice_name=v)
-    for i,x in enumerate(C):
-        for sd in(0,1):
-            w,_=t.synthesize(x,voice_style=st,lang='id',total_steps=16,speed=.95);f=f'out/tawa_{v}_{i}_{sd}.wav';t.save_audio(w,f);a,sr=sf.read(f);n=sr//50
-            e=np.array([np.sqrt((a[k:k+n]**2).mean()) for k in range(0,len(a)-n,n)]);e/=e.max()+1e-9;k=[j for j in range(1,len(e)-1) if e[j]>.25 and e[j]>=e[j-1] and e[j]>e[j+1] and e[j]>1.25*min(e[max(0,j-5):j+6])]
-            R.append(dict(suara=v,teks=x,sd=sd,detik=round(len(a)/sr,2),bersuara=round(float((e>.1).mean()*len(a)/sr),2),denyut=len(k)));print(R[-1],flush=True)
-json.dump(R,open('out/hasil.json','w'),indent=1)
+"""Cari rekaman tawa manusia berlisensi CC0 di FSD50K (Freesound): saring lisensi, unduh, ukur."""
+import json,os,io,re,sys,urllib.request as U,urllib.parse as Q
+os.makedirs('out',exist_ok=True)
+def get(u):
+    return U.urlopen(U.Request(u,headers={'User-Agent':'kit-3d-nusantara'}),timeout=60).read()
+R='Fhrozen/FSD50k'
+fl=[];n=f'https://huggingface.co/api/datasets/{R}/tree/main?recursive=false'
+for p in('','/metadata','/labels','/clips'):
+    try: t=json.loads(get(f'https://huggingface.co/api/datasets/{R}/tree/main{p}'));print(p,[(q['path'],q.get('size')) for q in t][:30],flush=True)
+    except Exception as e: print(p,'GAGAL',e,flush=True)
+for h in('https://zenodo.org/api/records/4060432','https://freesound.org/','https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=laugh+filetype:audio&srnamespace=6&srlimit=50&format=json'):
+    try: d=get(h);print(h,len(d),d[:3000] if 'commons' in h else [(f['key'],f['size']) for f in json.loads(d)['files']] if 'zenodo' in h else 'ok',flush=True)
+    except Exception as e: print(h,'GAGAL',e,flush=True)
+json.dump({},open('out/hasil.json','w'))
