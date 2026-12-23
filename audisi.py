@@ -1,14 +1,15 @@
-"""Cari rekaman tawa manusia berlisensi CC0 di FSD50K (Freesound): saring lisensi, unduh, ukur."""
-import json,os,io,re,sys,urllib.request as U,urllib.parse as Q
+"""Daftar rekaman tawa CC0 di FSD50K (lisensi per klip dari metadata resmi)."""
+import json,os,io,re,zipfile,csv,urllib.request as U
 os.makedirs('out',exist_ok=True)
-def get(u):
-    return U.urlopen(U.Request(u,headers={'User-Agent':'kit-3d-nusantara'}),timeout=60).read()
-R='Fhrozen/FSD50k'
-fl=[];n=f'https://huggingface.co/api/datasets/{R}/tree/main?recursive=false'
-for p in('','/metadata','/labels','/clips'):
-    try: t=json.loads(get(f'https://huggingface.co/api/datasets/{R}/tree/main{p}'));print(p,[(q['path'],q.get('size')) for q in t][:30],flush=True)
-    except Exception as e: print(p,'GAGAL',e,flush=True)
-for h in('https://zenodo.org/api/records/4060432','https://freesound.org/','https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=laugh+filetype:audio&srnamespace=6&srlimit=50&format=json'):
-    try: d=get(h);print(h,len(d),d[:3000] if 'commons' in h else [(f['key'],f['size']) for f in json.loads(d)['files']] if 'zenodo' in h else 'ok',flush=True)
-    except Exception as e: print(h,'GAGAL',e,flush=True)
-json.dump({},open('out/hasil.json','w'))
+def get(u): return U.urlopen(U.Request(u,headers={'User-Agent':'kit-3d-nusantara'}),timeout=120).read()
+Z='https://zenodo.org/api/records/4060432/files/%s/content'
+M=zipfile.ZipFile(io.BytesIO(get(Z%'FSD50K.metadata.zip')));G=zipfile.ZipFile(io.BytesIO(get(Z%'FSD50K.ground_truth.zip')))
+print(G.namelist(),[n for n in M.namelist() if 'info' in n]);O=[]
+for s in('dev','eval'):
+    I=json.loads(M.read(next(n for n in M.namelist() if n.endswith(s+'_clips_info_FSD50K.json'))))
+    for r in csv.DictReader(io.TextIOWrapper(G.open(next(n for n in G.namelist() if n.endswith(s+'.csv'))))):
+        L=r['labels'].split(',')
+        if {'Laughter','Giggle','Chuckle_and_chortle'}&set(L):
+            q=I[r['fname']]
+            if 'publicdomain' in q['license']: O.append(dict(id=r['fname'],set=s,label=L,judul=q['title'],tag=q['tags'],ket=q['description'][:220],oleh=q['uploader'],lis=q['license']))
+json.dump(O,open('out/hasil.json','w'),indent=1,ensure_ascii=False);print('JUMLAH',len(O))
