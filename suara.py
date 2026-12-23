@@ -69,14 +69,21 @@ def mulut(P,akhir,x):
         elif s[0] in KON and KON[s[0]]=='M': o+= [(t+d*.15,'M'),(t+d*.80,'M')]
         else: o.append((t+d*.5,'j' if s[:2] in('tʃ','dʒ','t͡','d͡') else KON.get(s[0],'c')))
     return o
+def mulut_tawa(x):
+    """tawa tidak punya kata: mulut mengikuti denyut suaranya"""
+    n=SR//50;e=np.array([np.sqrt((x[i:i+n]**2).mean()) for i in range(0,len(x)-n,n)]);e=np.convolve(np.pad(e,1,'edge'),[.25,.5,.25],'valid');e/=e.max()+1e-9;o=[(0.,'S')]
+    for j in range(1,len(e)-1):
+        if e[j]>.22 and e[j]>=e[j-1] and e[j]>e[j+1]: o.append((j/50,'T'))
+        elif e[j]<=e[j-1] and e[j]<e[j+1]: o.append((j/50,'t' if e[j]>.05 else 'G'))
+    return [q for i,q in enumerate(o) if i==0 or q[0]-o[i-1][0]>.03]
 def main(fn):
     J=json.load(open(fn));os.makedirs('out',exist_ok=True)
     from supertonic import TTS
     T=TTS();t=J.get('jeda_awal',.5);A=np.zeros(0);D=dict(J,baris=[]);bag=[]
     for b in J['baris']:
         v,nada,form=PEMAIN[b['siapa']];w,_=T.synthesize(b['teks'],voice_style=T.get_voice_style(voice_name=v),lang='id',total_steps=16,speed=b.get('laju',.86));T.save_audio(w,'out/_.wav')
-        x,sr=sf.read('out/_.wav');x=olah(x,sr,nada,form);P,W=selaras(x,b['teks']);L=len(x)/SR
-        D['baris'].append(dict(b,mulai=round(t,3),selesai=round(t+L,3),kata=[(round(t+a,3),k) for a,k in W],mulut=[(round(t+a,3),k) for a,k in mulut(P,L,x)]));bag.append((t,x));t+=L+b.get('jeda',.45)
+        x,sr=sf.read('out/_.wav');x=olah(x,sr,nada,form);L=len(x)/SR;P,W=([],[]) if b.get('tawa') else selaras(x,b['teks']);ml=mulut_tawa(x) if b.get('tawa') else mulut(P,L,x)
+        D['baris'].append(dict(b,mulai=round(t,3),selesai=round(t+L,3),kata=[(round(t+a,3),k) for a,k in W],mulut=[(round(t+a,3),k) for a,k in ml]));bag.append((t,x));t+=L+b.get('jeda',.45)
     D['durasi']=round(max(t+J.get('jeda_akhir',.8),J.get('durasi_min',0)),2);D['frame']=int(D['durasi']*24);A=np.zeros(int(D['durasi']*SR)+1)
     for a,x in bag: i=int(a*SR);A[i:i+len(x)]+=x[:len(A)-i]
     sf.write('out/suara.wav',A/max(1,np.abs(A).max()/.95),SR);json.dump(D,open('out/dialog.json','w'),ensure_ascii=False,indent=1);os.remove('out/_.wav');print(json.dumps(D,ensure_ascii=False))
