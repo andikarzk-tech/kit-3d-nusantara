@@ -11,9 +11,9 @@ class Ibu(Boy):
         T=B-d*(d@B)[:,None];T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9;h=.002+.006*rng.random(len(d));P=[]
         for i in range(8):
             v=i/7;g=d*np.cos(L*v)+T*np.sin(L*v);P.append(g*E*(1+(h*np.sin(math.pi*min(1,v*1.0+.05))/.19+.012*np.sin(d[:,0]*24+om*2)*.35)[:,None])+C)
-        strands('hairI',np.stack(P,1),np.linspace(1,.55,8)[None]*np.full((len(d),1),.0013),m,s.head)
+        P,ok=potong(np.stack(P,1));strands('hairI',P,np.linspace(1,.55,8)[None]*np.full((len(P),1),.0013),m,s.head)
         V0,F=ico();lp=lambda v:v[2]>float(line(np.array(-v[1]),np.array(v[0])))+.03
-        mesh('capI',V0*np.array((.1955,.1885,.1975))+C,[f for f in F if all(lp(V0[i]) for i in f)],cap,s.head)
+        mesh('capI',V0*np.array((.1955,.1885,.1975))+C,[f for f in F if all(lp(V0[i]) and not di_telinga(V0[i]*.195+C) for i in f)],cap,s.head)
         # sanggul: untaian melingkar pada elipsoid
         bc=np.array((0,.205,.075));br=np.array((.088,.062,.080));mesh('sg',V0*br*.97+bc,F,cap,s.head);N=6500;lat=rng.uniform(-1.25,1.25,N);ph=rng.random(N)*6.283;ln=.9+.7*rng.random(N);P=[]
         for i in range(9):
@@ -67,7 +67,7 @@ class Ibu(Boy):
                 co.append(((rx+fo)*x+sw*v*v,(ry+fo*1.4)*y+swy*v*v+.004,.050-.425*v))
         s.sar.data.vertices.foreach_set('co',np.array(co,'f').ravel());s.sar.data.update()
     def setleg(s,k,foot,pitch,yaw=0.):
-        super().setleg(k,foot,pitch,yaw);p=s.leg[k].data.splines[0].points;a=p[0].co.to_3d();b=s.foot[k].matrix_local@V((0,.02,.072));a.x*=.6;settube(s.leg[k],[a.lerp(b,i/12) for i in range(13)],[.030]*8+[.028,.027,.0265,.0265,.0265])
+        kn=super().setleg(k,foot,pitch,yaw);p=s.leg[k].data.splines[0].points;a=p[0].co.to_3d();b=s.foot[k].matrix_local@V((0,.02,.072));a.x*=.6;settube(s.leg[k],[a.lerp(b,i/12) for i in range(13)],[.030]*8+[.028,.027,.0265,.0265,.0265]);return kn
     def sethead(s,rot):
         super().sethead(rot);P=s.neck.data.splines[0].points  # bagian bawah leher sudah satu dengan dada; tabung hanya melebar di bawah dagu
         for i,q in enumerate((.6,.6,.7,.78,.84,.90,.95,1.0,1.09,1.20,1.2,1.1)): P[i].radius=s.LEHER*q

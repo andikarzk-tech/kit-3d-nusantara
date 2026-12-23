@@ -3,6 +3,10 @@ import sys,time,os,json
 from kit import *;import boy,ibu,world,rset
 W,H,SPP=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]);FR=sys.argv[4];OUT=sys.argv[5];os.makedirs(OUT,exist_ok=True);FPS=24
 DLG=json.load(open('out/dialog.json'));BR=DLG['baris'];sc=reset();world.world();J=boy.Boy();I=ibu.Ibu()
+# kapal besar di kejauhan (kanan), inilah yang ditunjuk Jaka
+KPL=V((8.3,14.2,-.30))
+for nm in('boat','mast','sail'):
+    a=bpy.data.objects[nm];o=a.copy();sc.collection.objects.link(o);o.matrix_world=M.Translation(KPL)@M.Rotation(.35,4,'Z')@M.Scale(2.3,4)@M.Translation(V((-1.,-9.2,.26)))
 cam=bpy.data.cameras.new('c');co=link(bpy.data.objects.new('c',cam));sc.camera=co;cam.sensor_fit='VERTICAL';cam.sensor_height=36;cam.dof.use_dof=True
 ar=bpy.data.lights.new('fill','AREA');ar.size=1.8;ar.color=(1,.86,.72);fo=link(bpy.data.objects.new('fill',ar))
 SH=dict(S=(.050,.003,.62),A=(.047,.027,.36),a=(.045,.018,.40),O=(.026,.021,.05),U=(.021,.013,.0),I=(.050,.009,.60),e=(.040,.011,.34),c=(.043,.006,.38),M=(.043,.0,.32),k=(.042,.009,.34),j=(.034,.008,.22))
@@ -34,16 +38,18 @@ class Lakon:
         y-=yaw+chest
         y=max(-1.05,min(1.05,y));p=max(-.30,min(.30,p));hy=y*ikut;b.sethead((-p*.6+nod-.02*br,roll,hy));bl=max([bmp(t,c,.05) for c in kedip]+[0.])
         b.lids(max(0,buka*(1-bl)),senyum,max(-.30,min(.30,(y-hy))),max(-.16,min(.25,p*.4-nod*.4)));b.setbrow(alis,sedih);m=visem(s.n,t);b.setmouth(*m)
+        s.lutut=[]
         for k in(0,1):
-            sx=(-1,1)[k];th,z=kaki[k];g=V((sx*.066,.02*(-1 if k else 1),0));q=M.Rotation(th-yaw,3,'Z')@g;q.z=z;b.setleg(k,q,0,(th-yaw)+sx*.18)
+            sx=(-1,1)[k];th,z=kaki[k];g=V((sx*.066,.02*(-1 if k else 1),0));q=M.Rotation(th-yaw,3,'Z')@g;q.z=z;s.lutut.append(max(.035,(-b.setleg(k,q,0,(th-yaw)+sx*.18).y-.015)*1.25))
 def campur(K,t):
     for (t0,x),(t1,y) in zip(K,K[1:]):
         if t0<=t<t1: u=sm(t0,t1,t);o=[p.lerp(q,u) for p,q in zip(x[:4],y[:4])];o[0]=o[0]+(V((0,-.04,0))*math.sin(math.pi*u) if x is not y else V((0,0,0)));return o,(x[4] if u<.45 else y[4])
     return list(K[-1][1][:4]),K[-1][1][4]
 RS=lambda sx:(V((sx*.185,-.035,-.045)),V((sx*.5,.7,-.5)),V((-sx,.1,0)),V((sx*.04,-.18,-1)),0)
 # Jaka: tangan 'sebentar', lalu menunjuk kapal
-ST=(V((-.175,-.215,.215)),V((-.6,.4,-.7)),V((-.1,-1,.1)),V((-.05,-.15,1)),1);TJ=(V((.365,-.045,.245)),V((.5,.3,-.8)),V((0,-.3,-1)),V((.95,.22,.12)),1)
-KJL=[(-1,RS(-1)),(tSb-.22,RS(-1)),(tSb+.18,ST),(tAk+.02,ST),(tAk+.5,RS(-1)),(99,RS(-1))];KJR=[(-1,RS(1)),(tAk+.10,RS(1)),(tKp+.06,TJ),(C2-.1,TJ),(C2+.5,RS(1)),(99,RS(1))]
+ST=(V((-.175,-.215,.215)),V((-.6,.4,-.7)),V((-.1,-1,.1)),V((-.05,-.15,1)),1);SP=(V((.185,-.120,.075)),V((.6,.5,-.6)),V((-.6,.1,-.7)),V((.35,-.75,.45)),2)
+TJ=(V((.372,.052,.250)),V((.15,-.10,-1)),V((0,-.35,-1)),V((.95,.24,.10)),2);TJ2=(V((.360,.048,.238)),)+TJ[1:]
+KJL=[(-1,RS(-1)),(tSb-.22,RS(-1)),(tSb+.18,ST),(tAk+.02,ST),(tAk+.5,RS(-1)),(99,RS(-1))];tIt=kata(1,'itu');KJR=[(-1,RS(1)),(tAk+.02,RS(1)),(tLh-.02,SP),(tKp+.04,TJ),(tKp+.20,TJ2),(C2-.1,TJ2),(C2+.5,RS(1)),(99,RS(1))]
 # Ibu: melambai mengajak pulang (telapak ke bawah), lalu tangan di dada
 AJ=(V((.17,-.225,.13)),V((.6,.4,-.6)),V((0,-.25,-1)),V((.25,-1,.10)),1);DA=(V((.055,-.150,.125)),V((.75,.1,-.6)),V((0,1,0)),V((-1,.12,.25)),1);DP=(V((-.045,-.150,.03)),V((-.7,.4,-.5)),V((0,1,-.1)),V((1,-.1,-.12)),0)
 KIR=[(-1,RS(1)),(tJk-.35,RS(1)),(tJk+.15,AJ),(BR[0]['selesai']+.15,AJ),(BR[0]['selesai']+.7,RS(1)),(tK2-.25,RS(1)),(tK2+.35,DA),(99,DA)];KIL=[(-1,DP),(99,DP)]
@@ -52,16 +58,18 @@ def pose(t):
     # --- Jaka: menatap laut, menoleh saat dipanggil, lalu memutar badan
     t0=tJk+.28;Y0,Y1=1.05,-.50;yw=lerp(Y0,Y1,sm(t0+.05,t0+.80,t));f=lambda a,b:(lerp(Y0,Y1,sm(a,b,t)),.045*math.sin(math.pi*max(0,min(1,(t-a)/(b-a)))))
     kaki=[f(t0,t0+.42),f(t0+.38,t0+.82)]
-    akhir=sm(C3-.30,C3+.5,t);yw=lerp(yw,.75,sm(C3-.45,C3+.05,t));kaki=[(lerp(a,.75,sm(C3-.45,C3+.05,t)),z) for a,z in kaki]
+    akhir=sm(C3-.30,C3+.5,t);t1=tAk+.02;h=lambda a,b:(sm(a,b,t),.040*math.sin(math.pi*max(0,min(1,(t-a)/(b-a)))));kk=[h(t1+.22,t1+.62),h(t1,t1+.38)]
+    yw=lerp(yw,.08,sm(t1,t1+.62,t));kaki=[(lerp(a,.08,u),z+zz) for (a,z),(u,zz) in zip(kaki,kk)]
+    yw=lerp(yw,.75,sm(C3-.45,C3+.05,t));kaki=[(lerp(a,.75,sm(C3-.45,C3+.05,t)),z) for a,z in kaki]
     im=I.head.matrix_world.translation.copy();jm=J.head.matrix_world.translation.copy();JA=V((2.6,3.6,1.15))
-    lih=sm(tJk+.10,tJk+.95,t);kp=sm(tAk+.02,tKp+.06,t)*(1-sm(BR[1]['selesai']-.15,BR[1]['selesai']+.45,t));m=[(JA,(1-lih)*(1-kp)*(1-akhir)+akhir),(im,lih*(1-kp*.9)*(1-akhir)),(V((2.2,-.1,1.02)),lih*kp*.9*(1-akhir))]
+    lih=sm(tJk+.10,tJk+.95,t);kp=.64*sm(tAk-.30,tLh+.10,t)*(1-sm(tIt-.02,tIt+.50,t));tj=sm(tLh,tKp+.04,t);m=[(JA,(1-lih)*(1-kp)*(1-akhir)+akhir),(im,lih*(1-kp)*(1-akhir)),(KPL+V((0,0,1.6)),lih*kp*(1-akhir))]
     nod=.08*bmp(t,tSb+.12,.12)+.07*bmp(t,tAk+.05,.11)+.08*bmp(t,tKp+.08,.12);won=sm(tJk+.05,tJk+.25,t)*(1-sm(tJk+.8,tJk+1.3,t))
-    JK.badan(t,yw,kaki,lean=.04*kp,nod=nod,roll=.07*sm(tSb-.1,tSb+.2,t)*(1-kp),mata=m,alis=.25+.7*won+.65*kp+.3*bmp(t,tSb+.1,.3)+.25*sm(tJa,tJa+.4,t),sedih=.25*sm(tJa,tJa+.5,t),senyum=.35+.3*kp,buka=.95+.12*won+.08*kp,kedip=(tJk+.34,C1+.9,BR[1]['selesai']-.12,C3+.7),chest=.10*kp,ph=.7)
+    JK.badan(t,yw,kaki,lean=-.02*bmp(t,tLh-.05,.14)+.02*tj,nod=nod,roll=.07*sm(tSb-.1,tSb+.2,t)*(1-kp)*(1-.5*tj),mata=m,alis=.25+.7*won+.65*kp+.3*bmp(t,tSb+.1,.3)+.25*sm(tJa,tJa+.4,t),sedih=.25*sm(tJa,tJa+.5,t),senyum=.35+.3*kp,buka=.95+.12*won+.08*kp,kedip=(tJk+.34,C1+.9,BR[1]['selesai']-.12,C3+.7),chest=-.06*bmp(t,tLh-.02,.14)+.12*tj*(1-akhir),ph=.7)
     for k,K in((0,KJL),(1,KJR)):
         (tg,pl,pm,hd),o=campur(K,t)
-        if k==1: tg=tg+V((.010*bmp(t,tKp+.14,.10),0,.004))
+        if k==1: q=bmp(t,tKp+.36,.08)+bmp(t,tIt+.10,.09);tg=tg+V((.010*q,.004*q,.007*q))
         J.setarm(k,tg,pl,pm,o,hd)
-    J.setsar(.008*math.sin(t*1.7),.006*math.sin(t*2.1)+.012*math.sin((t-t0)*7)*bmp(t,t0+.7,.4),.035,.035)
+    J.setsar(.008*math.sin(t*1.7),.006*math.sin(t*2.1)+.012*math.sin((t-t0)*7)*bmp(t,t0+.7,.4),*JK.lutut)
     # --- Ibu
     far=sm(tK2-.55,tK2-.10,t)*(1-sm(tJa+.35,tJa+.8,t));fw=max(far,akhir)*.92;mm=[(jm,1-fw),(V((2.4,-.5,1.42)),fw*(1-akhir)),(V((2.6,2.2,1.5)),fw*akhir)]
     nd=.07*bmp(t,tJk+.10,.12)+.07*bmp(t,tAy+.10,.12)+.06*bmp(t,kata(0,'pulang')+.15,.13)-.03*far+.07*bmp(t,tJa+.12,.16);sd=sm(tK2-.4,tK2+.3,t)

@@ -10,6 +10,11 @@ def headskin():
         d=t.n('VectorMath',operation='DISTANCE');t.set(d.inputs[0],o);d.inputs[1].default_value=p
         f=t.math('MULTIPLY',t.ramp(t.math('DIVIDE',d.outputs['Value'],r),[(0,1.),(1,0.)],'EASE'),k);c=t.mix(f,c,lin('#c9543a'))
     t.col(c);return m
+def di_telinga(p,x0=.150): return (np.abs(p[...,0])>x0)&((((p[...,1]-.014)/.043)**2+((p[...,2]+.008)/.060)**2)<1)
+def potong(P):
+    """rambut berhenti sebelum menyentuh telinga; yang berakar di telinga dibuang"""
+    m=di_telinga(P);k=P.shape[1];f=np.where(m.any(1),m.argmax(1),k);ok=f>1;P,f=P[ok],f[ok];u=np.linspace(0,1,k)[None]*np.where(f<k,(f-1.2)/(k-1),1.)[:,None]*(k-1);i=np.minimum(u.astype(int),k-2);w=(u-i)[...,None];n=np.arange(len(P))[:,None]
+    return P[n,i]*(1-w)+P[n,i+1]*w,ok
 class Boy:
     TINGGI=1.;TLX=.193;KEP=1.;KZ=.47;ALISGERAK=.008;MATA=.0092;ALIS=-.007;LEHER=.0455;LZ=.266;SLV=None;LIP='#a4563a'
     FACE=[('k',(.196,.188,.197,.045,.11)),('s',(0,-.190,-.022),(.027,.029,.023))]
@@ -26,12 +31,14 @@ class Boy:
     def surf(s,x,z,off=0.):
         h=s.bvh.ray_cast(V((x,-1,z)),V((0,1,0)));return (h[0]+h[1]*off) if h[0] else V((x,-.18,z))
     def telinga(s,m):
+        m=m.copy();m.name='kulit_telinga';m.node_tree.nodes['Principled BSDF'].inputs['Subsurface Weight'].default_value=0.
         for sx in(-1,1):
             X=s.TLX;p=lambda x,y,z:V((sx*(X+x),y,z));rim=[]
             for i in range(15):
                 a=math.radians(35+225*i/14);y=.016-.030*math.cos(a);z=-.002+.041*math.sin(a);rim.append(p(.008+.013*sm(-.010,.040,y),y,z))
             pr=[('s',p(-.002,.014,-.004),(.0105,.028,.040),(0,0,-sx*.30))]+[('c',u,v,.0068,.0068) for u,v in zip(rim,rim[1:])]
             ah=[p(.010,.016-.015*math.cos(a),-.006+.022*math.sin(a)) for a in np.radians(np.linspace(75,235,8))];pr+=[('c',u,v,.0042,.0042) for u,v in zip(ah,ah[1:])]
+            pr+=[('c',q,p(-.004,.012,-.006),.0060,.0110) for q in rim]+[('c',rim[-1],p(-.006,.002,-.040),.0075,.0105),('c',p(.007,.004,-.049),p(-.010,-.002,-.040),.0110,.0120)]
             # cuping (lobus) menggantung
             pr+=[('s',p(.008,.004,-.049),(.0085,.0125,.0140)),('c',rim[-1],p(.009,.008,-.046),.0068,.0085)]
             s.kuping=blob('telinga',pr,.0024,3,m,s.head)
@@ -73,9 +80,9 @@ class Boy:
             v=k/6;p=base+L*(d*(.50*v-.34*v*v)+dirT*(.75*v*v+.2*v));p[:,2]-=.018*v*v
             tip=base[w]+L*(d[w]*(.50*v-.34*v*v)+dirT[w]*(.75*v*v+.2*v));tip[:,2]-=.018*v*v
             pts.append(p*(1-.72*v**1.2)+tip*.72*v**1.2)
-        PP=np.stack(pts,1);R=np.linspace(1,.25,7)[None]*np.full((len(d),1),.0014);strands('hairs',PP,R,m,s.head)
+        PP,ok=potong(np.stack(pts,1));d=d[ok];R=np.linspace(1,.25,7)[None]*np.full((len(d),1),.0014);strands('hairs',PP,R,m,s.head)
         P,F=ico();q=P.copy();keep=lambda v:v[2]>(.62 if -v[1]>.25 else(.14+.48*max(0,min(1,(-v[1]+.2)/.45)) if -v[1]>-.2 else -.4))
-        mesh('cap',P*np.array((.2015,.1935,.1985))+np.array((0,0,.02)),[f for f in F if all(keep(P[i]) for i in f)],cap,s.head)
+        mesh('cap',P*np.array((.2015,.1935,.1985))+np.array((0,0,.02)),[f for f in F if all(keep(P[i]) and not di_telinga(P[i]*.2+np.array((0,0,.02))) for i in f)],cap,s.head)
         # ikat kepala batik
         b=s.batik=batik();plain=s.plain=mat('ikat','#4a2412',.85,Sheen_Weight=.3);NT(plain).bump(NT(plain).noise(NT(plain).obj(),40.),.4,.01);vs,fs=[],[];N=96
         for i in range(N):
@@ -169,17 +176,19 @@ class Boy:
             s.arm.append(tube('arm',sk,13,s.chest));s.slv.append(tube('slv',s.lurik2,9,s.chest));s.leg.append(tube('leg',sk,13,s.root));s.pnt.append(tube('pnt',s.pant,13,s.root))
             nk=mat('kuku','#d99a78',.28,Coat_Weight=.35,Coat_Roughness=.1) if 'kuku' not in bpy.data.materials else bpy.data.materials['kuku']
             # tangan: +Z lokal = arah jari, -Y = telapak, ibu jari ke arah -sx
-            def hand(curl,spr):
+            def hand(curl,spr,tunjuk=False):
                 # jari ramping dengan celah nyata di antaranya; pangkal melebar mengikuti telapak
                 pr=[('s',(0,0,.028),(.0285,.0135,.029)),('c',(0,0,.002),(0,0,.020),.0194,.0165),('s',(0,0,.014),(.0225,.0155,.018)),('s',(0,-.003,.040),(.0275,.0115,.014))]
                 NL=[]
                 for x,l,z0,r in((-.0222,.039,.046,.0066),(-.0076,.046,.0495,.0070),(.0074,.043,.0485,.0069),(.0214,.033,.044,.0060)):
                     x*=sx;b=V((x,0,z0));an=x*spr;f=lambda c:V((math.sin(an),-math.sin(c)*math.cos(an),math.cos(c)*math.cos(an)))
-                    q=b+f(curl*.5)*l*.46;w=q+f(curl*1.25)*l*.31;t=w+f(curl*1.9)*l*.25
+                    c3=(curl*.5,curl*1.25,curl*1.9) if not tunjuk else ((.05,.10,.16) if x*sx<-.015 else (1.42,2.95,3.95));q=b+f(c3[0])*l*.46;w=q+f(c3[1])*l*.31;t=w+f(c3[2])*l*.25
                     pr+=[('c',b-V((0,0,.012)),b,r*1.02,r*1.02),('c',b,q,r*1.02,r),('c',q,w,r,r*.95),('c',w,t,r*.95,r*.84)];NL.append((t,t-w,(0,1,0),r*.84))
-                th=V((-sx*.020,-.004,.012));q=th+V((-sx*.019,-.007,.015));w=q+V((-sx*.011,-.005,.016));pr+=[('c',th,q,.0112,.0086),('c',q,w,.0086,.0072)];NL.append((w,w-q,(-sx*.35,1,0),.0072))
+                th=V((-sx*.020,-.004,.012));q=th+V((-sx*.019,-.007,.015));w=q+V((-sx*.011,-.005,.016))
+                if tunjuk: th=V((-sx*.018,-.006,.012));q=th+V((-sx*.008,-.017,.014));w=q+V((sx*.017,-.007,.009))
+                pr+=[('c',th,q,.0112,.0086),('c',q,w,.0086,.0072)];NL.append((w,w-q,(-sx*.35,1,0),.0072))
                 h=blob('hand',pr,.0021,3,sk,s.chest);h['kuku']=kuku('kukuT',NL,nk,h).name;return h
-            s.hand.append((hand(.62,6.),hand(.14,15.)))
+            s.hand.append((hand(.62,6.),hand(.14,15.),hand(.1,3.,True)))
             # kaki: lima jari terpisah, ibu jari di sisi dalam
             pr=[('s',(0,.03,.029),(.030,.036,.029)),('s',(0,-.012,.027),(.031,.046,.024)),('s',(.002*sx,-.045,.0185),(.0395,.027,.0165)),('c',(0,.025,.03),(0,.02,.075),.026,.024)]
             NL=[]
@@ -205,7 +214,7 @@ class Boy:
         if s.SLV: settube(s.slv[k],[q[0]]+[p[i] for i in(0,1,3,5,7,9,10,11)],s.SLV)
         d=V(hd).normalized() if hd else (w-p[-3]).normalized();n=V(palm);n=(n-d*n.dot(d)).normalized()
         x=(-n).cross(d).normalized();mt=M((x,-n,d)).transposed().to_4x4();mt.translation=w-d*.004
-        for i,h in enumerate(s.hand[k]): h.matrix_local=mt;h.hide_render=(i==1)!=bool(openh);bpy.data.objects[h['kuku']].hide_render=h.hide_render
+        for i,h in enumerate(s.hand[k]): h.matrix_local=mt;h.hide_render=i!=int(openh);bpy.data.objects[h['kuku']].hide_render=h.hide_render
         return mt
     def setleg(s,k,foot,pitch,yaw=0.):
         sx=(-1,1)[k];hp=s.root.matrix_world.inverted()@s.hip.matrix_world@V((sx*.062,.0,-.02))
