@@ -171,7 +171,7 @@ class Boy:
         U=(0,.10,.24,.42,.60,.78,.91,1.);F=(1.27,1.14,1.05,1.,1.,1.03,1.10,1.21)
         settube(s.neck,[V((0,.010,s.LZ-.05)),b-V((0,.003,.014))]+[b+d*u for u in U]+[t.lerp(top,.35),top],[q*1.30,q*1.34]+[q*f for f in F]+[q*1.20,q*1.1])
     def limbs(s):
-        sk=s.sk;s.arm=[];s.slv=[];s.leg=[];s.pnt=[];s.hand=[];s.foot=[];s.cuff=[]
+        sk=s.sk;s.arm=[];s.slv=[];s.leg=[];s.pnt=[];s.hand=[];s.foot=[];s.tekuk=[];s.cuff=[]
         for sx in(-1,1):
             s.arm.append(tube('arm',sk,13,s.chest));s.slv.append(tube('slv',s.lurik2,9,s.chest));s.leg.append(tube('leg',sk,13,s.root));s.pnt.append(tube('pnt',s.pant,13,s.root))
             nk=mat('kuku','#d99a78',.28,Coat_Weight=.35,Coat_Roughness=.1) if 'kuku' not in bpy.data.materials else bpy.data.materials['kuku']
@@ -194,7 +194,13 @@ class Boy:
             NL=[]
             for x,y0,l,q,an in((-.0250,-.060,.034,.0108,-.04),(-.0058,-.062,.036,.0070,.03),(.0092,-.060,.032,.0066,.09),(.0225,-.055,.028,.0062,.17),(.0340,-.047,.024,.0058,.27)):
                 f=V((math.sin(an)*sx,-math.cos(an),0));b=V((x*sx,y0,.0145));m1=b+f*l*.55+V((0,0,.0012));e=b+f*l+V((0,0,.0095+q*.25-.0145));pr+=[('c',b,m1,q*.98,q*.95),('c',m1,e,q*.95,q*1.04)];NL.append((e,f+V((0,0,-.25)),(0,0,1),q))
-            s.foot.append(blob('foot',pr,.0022,5,sk,s.root));kuku('kukuK',NL,nk,s.foot[-1])
+            s.foot.append(blob('foot',pr,.0022,5,sk,s.root));ku=kuku('kukuK',NL,nk,s.foot[-1]);s.tekuk.append([])
+            for o in(s.foot[-1],ku):
+                o.shape_key_add(name='B');kb=o.shape_key_add(name='jari')
+                for v in kb.data:
+                    y,z=v.co.y,v.co.z;w=.60*sm(-.046,-.070,y) if y<-.046 else 0.
+                    if w: dy,dz=y+.054,z-.012;v.co.y=-.054+dy*math.cos(w)+dz*math.sin(w);v.co.z=.012-dy*math.sin(w)+dz*math.cos(w)
+                s.tekuk[-1].append(kb)
     @staticmethod
     def ik(a,c,l1,l2,pole):
         d=c-a;L=min(d.length,(l1+l2)*.999);dn=d.normalized();x=(l1*l1-l2*l2+L*L)/(2*L);h=math.sqrt(max(0,l1*l1-x*x))
@@ -220,8 +226,9 @@ class Boy:
         sx=(-1,1)[k];hp=s.root.matrix_world.inverted()@s.hip.matrix_world@V((sx*.062,.0,-.02))
         Rm=Euler((pitch,0,yaw)).to_matrix();f=V(foot);ank=f+Rm@V((0,.02,.072));kn,an=s.ik(hp,ank,L,L,V((sx*.12,-1,0)));p=s.path(hp,kn,an,13)
         settube(s.leg[k],p[:12]+[an-Rm@V((0,-.001,.030))],[.045,.044,.043,.041,.0385,.0365,.0355,.0350,.0335,.0300,.0262,.0236,.0225])
-        settube(s.pnt[k],p[:9]+[p[9]]*4,[.054,.055,.056,.056,.056,.0555,.055,.0545,.054,.0535,.0535,.0535,.0535])
+        settube(s.pnt[k],p[:9]+[p[9]]*4,[.046,.048,.050,.052,.053,.054,.0545,.0545,.054,.0535,.0535,.0535,.0535])
         mt=Rm.to_4x4();mt.translation=an-Rm@V((0,.02,.072));s.foot[k].matrix_local=mt
+        for kb in s.tekuk[k]: kb.value=max(0.,min(1.,pitch/.60))
         return kn-hp
     def lids(s,o,lo=.0,gx=0.,gz=0.):
         for i in(0,1):

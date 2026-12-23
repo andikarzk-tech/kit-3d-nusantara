@@ -1,0 +1,3 @@
+{"adegan":"jalan","jeda_awal":0.8,"jeda_akhir":1.3,
+ "langkah":[{"siapa":"ibu","v":0.62,"langkah":0.31,"off":0.1,"lebar":0.040,"nada":75,"pan":-0.15,"keras":0.12},{"siapa":"jaka","v":0.62,"langkah":0.25,"off":0.35,"lebar":0.050,"nada":95,"pan":0.15,"keras":0.10}],
+ "baris":[{"siapa":"ibu","teks":"Ayo, kita pulang sebelum gelap.","jeda":4.3},{"siapa":"jaka","teks":"Besok kita ke pantai lagi, ya, Bu?","jeda":0.1}]}

@@ -18,5 +18,13 @@ def gong(f,d,g=1):
 P=[293.7,311.1,349.2,415.3,440.,466.2,523.3]
 for a,i,o in[(a+z*7.2,i,o) for z in range(int(D//7.2)+1) for a,i,o in((0,0,1),(.7,2,1),(1.4,4,1),(2.1,2,1),(3.0,0,1),(3.7,3,1),(4.4,4,1),(5.1,2,1),(5.8,4,1),(6.05,6,1),(6.3,4,2))]: add(gong(P[i]*o,2.2),a,.055,(i-3)*.12)
 for a in[x for x in np.arange(0,D-1,3.6)]: add(gong(98 if a!=2.4 else 110,3.),a,.12)
+# bunyi langkah dari data naskah
+for g in json.load(open('out/dialog.json')).get('langkah',[]):
+    cy=2*g['langkah']
+    for k in(0,1):
+        for m in range(0,200):
+            a=(m-g['off']-(.5 if k else 0))*cy/g['v']
+            if 0<=a<D-.2:
+                q=np.arange(int(.13*sr))/sr;x=band(r.normal(size=len(q)),150,1700)*np.exp(-q*38)+.6*np.sin(2*np.pi*g.get('nada',85)*q)*np.exp(-q*45);add(x,a,g.get('keras',.13),g.get('pan',0))
 S=np.stack([L,R],1);e=np.minimum(1,np.minimum(t/.15,(D-t)/.6))[:,None];S*=e;S=np.tanh(S/abs(S).max()*1.3)*.75
 with wave.open('out/bg.wav','wb') as w: w.setnchannels(2);w.setsampwidth(2);w.setframerate(sr);w.writeframes((S*32767).astype('<i2').tobytes())

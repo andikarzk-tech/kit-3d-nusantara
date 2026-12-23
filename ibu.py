@@ -72,3 +72,8 @@ class Ibu(Boy):
     def sethead(s,rot):
         super().sethead(rot);P=s.neck.data.splines[0].points  # bagian bawah leher sudah satu dengan dada; tabung hanya melebar di bawah dagu
         for i,q in enumerate((.6,.6,.7,.78,.84,.90,.95,1.0,1.09,1.20,1.2,1.1)): P[i].radius=s.LEHER*q
+    def setsar_jalan(s,sw,kaki):
+        """jarik sempit: tepi bawah tiap sisi ikut kaki di sisi itu"""
+        s.setsar(sw,0);n,k=s.sarN;c=np.empty(n*(k+1)*3,'f');s.sar.data.vertices.foreach_get('co',c);c=c.reshape(-1,3);v=np.repeat(np.arange(k+1)/k,n)
+        u=np.clip(c[:,0]/.075*.5+.5,0,1);u=u*u*(3-2*u);c[:,1]+=(v**1.35)*.80*(kaki[0]*(1-u)+kaki[1]*u);c[:,2]+=.012*v*v*np.abs(kaki[0]-kaki[1])/.2
+        s.sar.data.vertices.foreach_set('co',c.ravel());s.sar.data.update()
