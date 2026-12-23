@@ -1,7 +1,7 @@
 from kit import *
 from boy import *
 class Ibu(Boy):
-    TINGGI=1.30;KEP=.80;TLX=.189;ALIS=.004;ALISGERAK=.022;KZ=.446;LEHER=.0395;LZ=.263;LIP='#a8443a';SLV=[.034,.044,.0445,.041,.037,.034,.032,.033,.034]
+    TINGGI=1.30;KEP=.80;TLX=.189;ALIS=.004;ALISGERAK=.022;KZ=.446;LEHER=.0395;LZ=.263;LIP='#a8443a';DUDUK=(.124,.074,.445);SLV=[.014,.0355,.0430,.041,.037,.034,.032,.033,.034]
     FACE=[('k',(.193,.187,.199,.045,.15)),('s',(0,-.186,-.022),(.022,.027,.020))]
     def hair(s):
         m=mat('hairI','#1b110d',.36,Specular_IOR_Level=.5);cap=mat('capI','#120a08',.8);gold=mat('gold','#d9a441',.28,Metallic=1.)
@@ -69,6 +69,7 @@ class Ibu(Boy):
                 co.append(((rx+fo)*x+sw*v*v,(ry+fo*1.4)*y+swy*v*v+.004,.050-.425*v))
         s.sar.data.vertices.foreach_set('co',np.array(co,'f').ravel());s.sar.data.update()
     def setleg(s,k,foot,pitch,yaw=0.,L=.19):
+        if s.duduk: return super().setleg(k,foot,pitch,yaw,L)
         kn=super().setleg(k,foot,pitch,yaw,L);p=s.leg[k].data.splines[0].points;a=p[0].co.to_3d();m=s.foot[k].matrix_local;b=m@V((0,.02,.072));a.x*=.6
         settube(s.leg[k],[a.lerp(b,i/11) for i in range(12)]+[m@V((0,.021,.042))],[.030]*8+[.028,.0262,.0245,.0232,.0225]);return kn
     def sethead(s,rot):

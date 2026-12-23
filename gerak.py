@@ -52,7 +52,7 @@ def lacak(baris,siapa):
         for t,k in [[b['mulai']-.08,'S']]+b['mulut']+[[b['selesai']+.03,'S']]:
             if t>T[-1][0]+.004: T.append((t,k))
     return T+[(99,'S')]
-SH=dict(S=(.050,.003,.62),A=(.047,.027,.36),a=(.045,.018,.40),O=(.026,.021,.05),U=(.021,.013,.0),I=(.050,.009,.60),e=(.040,.011,.34),c=(.043,.006,.38),M=(.043,.0,.32),k=(.042,.009,.34),j=(.034,.008,.22))
+SH=dict(S=(.050,.003,.62),A=(.047,.027,.36),a=(.045,.018,.40),O=(.026,.021,.05),U=(.021,.013,.0),I=(.050,.009,.60),e=(.040,.011,.34),c=(.043,.006,.38),M=(.043,.0,.32),k=(.042,.009,.34),j=(.034,.008,.22),T=(.060,.031,.95),t=(.057,.017,1.),G=(.055,.009,1.))
 def pembaca_mulut(baris,nama):
     TM={n:lacak(baris,n) for n in nama}
     def f(w,t):
@@ -60,4 +60,42 @@ def pembaca_mulut(baris,nama):
         for (t0,x),(t1,y) in zip(T,T[1:]):
             if t0<=a<t1: d=t1-t0;u=sm(0,1,(a-t0)/max(.001,d)) if d<=.30 else sm(1-.30/d,1,(a-t0)/d);return [lerp(p,q,u) for p,q in zip(SH[x],SH[y])]
         return list(SH['S'])
+    return f
+
+def denyut(t,awal,akhir,hz=4.6):
+    """(kuat 0..1, ayunan 0..1) tawa: naik cepat, reda pelan"""
+    e=sm(awal-.10,awal+.18,t)*(1-sm(akhir-.15,akhir+.95,t));return e,abs(math.sin((t-awal)*math.pi*hz))
+def duduk(s,t,pos,yaw,kaki,wajah,lengan=(None,None),condong=0.,tawa=(0.,0.),miring=0.,ph=0.):
+    """duduk di anak tangga. pos: titik dudukan (dunia); kaki[k]: (x,y,z) telapak di ruang badan"""
+    b=s.o;b.duduk=True;br=math.sin(t*2.1+ph);e,d=tawa
+    b.root.location=pos;b.root.rotation_euler=(0,0,yaw);b.hip.location=(.004*math.sin(t*.9+ph),0,.098);b.hip.rotation_euler=(-.04,0,0)
+    b.chest.rotation_euler=(.05+condong+.012*br-.10*e+.075*e*d,miring+.02*math.sin(t*.8+ph)+.03*e*math.sin(t*5),.03*math.sin(t*.7+ph));b.chest.location=(0,0,.06+.006*e*d);b.chest.scale=(1+.005*br+.012*e*d,1+.011*br+.018*e*d,1+.004*br)
+    b.sethead((0,0,0));bpy.context.view_layer.update();h=b.head.matrix_world.translation.copy();a=p=0.
+    for q,w in wajah['mata']: u=(q-h).normalized();a+=w*math.atan2(u.x,-u.y);p+=w*math.asin(u.z)
+    a=max(-1.05,min(1.05,a-yaw));p=max(-.34,min(.34,p));ha=a*wajah.get('ikut',.66)
+    b.sethead((-p*.62+wajah.get('nod',0)-b.chest.rotation_euler[0]*.55-.16*e+.085*e*d,wajah.get('roll',0)-miring*.7,ha-b.chest.rotation_euler[2]*.8))
+    bl=max([math.exp(-((t-q)/.05)**2) for q in wajah.get('kedip',())]+[0.])*(1-e);b.lids(max(0,wajah.get('buka',.92)*(1-bl)),wajah.get('senyum',.3),max(-.3,min(.3,a-ha)),max(-.16,min(.24,p*.4)),tawa=sm(.25,.8,e))
+    b.setbrow(wajah.get('alis',.2)+.45*e,wajah.get('sedih',0.));m=s.visem(s.n,t);g=(.057,.012+.010*d,1.);b.setmouth(*[max(q,lerp(q,z,e*.75)) if i<2 else lerp(q,z,e) for i,(q,z) in enumerate(zip(m,g))]);bpy.context.view_layer.update()
+    hip=b.hip.matrix_local;lt=[]
+    for k in(0,1):
+        sx=(-1,1)[k];kn=b.setleg(k,kaki[k],0,sx*.14,.19);lt.append(kn+hip@V((sx*.062,0,-.02)))
+    s.lutut=lt;b.setsar_duduk(lt,[V(kaki[k])+V((0,.02,.085)) for k in(0,1)])
+    for k in(0,1):
+        tg,pl,pm,hd,o=(lengan[k] or pangkuan(s,k))(t,b);b.setarm(k,tg+V((0,0,.010*e*d)),pl,pm,o,hd)
+Pemain.duduk=duduk
+def pangkuan(s,k,maju=.35):
+    """tangan bertumpu di atas paha dekat lutut"""
+    sx=(-1,1)[k]
+    def f(t,b):
+        w=b.root.matrix_world@(s.lutut[k].lerp(b.hip.matrix_local@V((sx*.062,0,-.02)),maju)+V((-sx*.004,.030,.088)));return ke_dada(b,w),V((sx*.30,.95,-.55)),arah_dada(b,(0,-.12,-1)),arah_dada(b,(-sx*.22,-1,-.16)),0
+    return f
+def urut(K):
+    """rangkaian pose lengan: [(waktu, pose atau fungsi(t,b)->pose)]"""
+    def f(t,b):
+        g=lambda x:x(t,b) if callable(x) else x
+        for (t0,x),(t1,y) in zip(K,K[1:]):
+            if t0<=t<t1:
+                if x is y: return g(x)
+                u=sm(t0,t1,t);x,y=g(x),g(y);o=[p.lerp(q,u) for p,q in zip(x[:4],y[:4])];o[0]=o[0]+V((0,-.045,.01))*math.sin(math.pi*u);return (*o,x[4] if u<.45 else y[4])
+        return g(K[-1][1])
     return f

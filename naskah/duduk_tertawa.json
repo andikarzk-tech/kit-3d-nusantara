@@ -1,0 +1,6 @@
+{"adegan":"duduk","jeda_awal":0.7,"jeda_akhir":1.5,"baris":[
+ {"siapa":"jaka","teks":"Bu, tadi ada kepiting mengejar aku!","jeda":0.4},
+ {"siapa":"ibu","teks":"Terus, kamu lari ke mana?","jeda":0.45},
+ {"siapa":"jaka","teks":"Ke atas pohon kelapa!","jeda":0.3},
+ {"siapa":"ibu","tawa":true,"teks":"Ha ha ha! <laugh>","laju":0.92,"jeda":-1.35},
+ {"siapa":"jaka","tawa":true,"teks":"Ha ha ha! <laugh>","laju":0.95,"jeda":0.0}]}

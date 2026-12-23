@@ -16,6 +16,7 @@ def potong(P):
     m=di_telinga(P);k=P.shape[1];f=np.where(m.any(1),m.argmax(1),k);ok=f>1;P,f=P[ok],f[ok];u=np.linspace(0,1,k)[None]*np.where(f<k,(f-1.2)/(k-1),1.)[:,None]*(k-1);i=np.minimum(u.astype(int),k-2);w=(u-i)[...,None];n=np.arange(len(P))[:,None]
     return P[n,i]*(1-w)+P[n,i+1]*w,ok
 class Boy:
+    duduk=False
     TINGGI=1.;TLX=.193;KEP=1.;KZ=.47;ALISGERAK=.008;MATA=.0092;ALIS=-.007;LEHER=.0455;LZ=.266;SLV=None;LIP='#a4563a'
     FACE=[('k',(.196,.188,.197,.045,.11)),('s',(0,-.190,-.022),(.027,.029,.023))]
     def __init__(s):
@@ -59,12 +60,13 @@ class Boy:
             for i in range(nu): fs.append([j*nu+i,j*nu+(i+1)%nu,(j+1)*nu+(i+1)%nu,(j+1)*nu+i])
         for sx in(-1,1):
             h=s.bvh.ray_cast(V((sx*.074,-1,.010)),V((0,1,0)));nn=h[1].normalized();yw=math.atan2(nn.x,-nn.y);s.eyaw.append(yw)
-            c=empty('eyec',s.head,h[0]-nn*(R*.48-s.MATA));c.rotation_euler=(-math.asin(nn.z)*.6,0,yw);c.scale=(.96,.48,1.08)
+            c=empty('eyec',s.head,h[0]-nn*(R*.48-s.MATA));s.ec=getattr(s,'ec',[])+[(c,c.location.copy(),nn.copy())];c.rotation_euler=(-math.asin(nn.z)*.6,0,yw);c.scale=(.96,.48,1.08)
             e=mesh('eye',P*R,F,m,c);s.eye.append(e)
             g=mesh('gl',P*.0046+np.array((-.007,-R*.972,.013)),F,glint,c);s.gl.append(g)
             for nm,lst,k in(('up',s.up,1.025),('lo',s.lo,1.035)):
                 l=mesh(nm,np.array(vs)*R*k,fs,s.face.data.materials[0],c);q=l.modifiers.new('s','SOLIDIFY');q.thickness=.004;lst.append(l)
-            la=tube('lash',lash,13,s.up[-1],3)
+            lb=tube('lash2',lash,13,s.lo[-1],3);A2=np.linspace(math.radians(6),math.radians(174),13);settube(lb,[(R*1.050*math.cos(a),R*1.050*math.sin(a),.001) for a in A2],[.0012+.0034*math.sin(math.pi*i/12)**.6 for i in range(13)]);s.lash2=getattr(s,'lash2',[])+[lb]
+            la=tube('lash',lash,13,s.up[-1],3);s.lash1=getattr(s,'lash1',[])+[la]
             A=np.linspace(math.radians(188),math.radians(352),13);rr=R*1.045
             settube(la,[(rr*math.cos(a),rr*math.sin(a),-.001) for a in A],[.0012+.0032*math.sin(math.pi*i/12)**.6 for i in range(13)])
     def hair(s):
@@ -170,6 +172,18 @@ class Boy:
         b=V((0,.014,s.LZ));t=s.head.location+R@V((0,.005,-.159))*s.KEP;top=s.head.location+R@V((0,.018,-.13))*s.KEP;q=s.LEHER;d=t-b
         U=(0,.10,.24,.42,.60,.78,.91,1.);F=(1.27,1.14,1.05,1.,1.,1.03,1.10,1.21)
         settube(s.neck,[V((0,.010,s.LZ-.05)),b-V((0,.003,.014))]+[b+d*u for u in U]+[t.lerp(top,.35),top],[q*1.30,q*1.34]+[q*f for f in F]+[q*1.20,q*1.1])
+    DUDUK=(.128,.078,.23)
+    def setsar_duduk(s,lutut,kaki):
+        """kain mengikuti pinggang -> paha -> tulang kering. lutut/kaki: titik di ruang badan (root)"""
+        mi=s.hip.matrix_local.inverted();K=mi@((lutut[0]+lutut[1])/2);A=mi@((kaki[0]+kaki[1])/2);rx,ry,pj=s.DUDUK
+        W=V((0,.004,.055));H=V((0,.012,-.020));P=[W,V((0,.008,.018)),H,H.lerp(K,.35),H.lerp(K,.72),K,K.lerp(A,.3),K.lerp(A,.65),A]
+        P=[np.array(tuple(p)) for p in P]
+        for _ in range(3): P=[P[0]]+[q for a,b in zip(P,P[1:]) for q in(a*.75+b*.25,a*.25+b*.75)]+[P[-1]]
+        P=np.array(P);d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))];n,k=s.sarN;L=min(pj,d[-1]);u=np.linspace(0,L,k+1);C=np.stack([np.interp(u,d,P[:,i]) for i in range(3)],1)
+        t=np.gradient(C,axis=0);t[:,0]=0;t/=np.linalg.norm(t,axis=1,keepdims=True);N=np.cross((1,0,0),t);h=np.linspace(0,2*np.pi,n,endpoint=False);z=np.interp(u,[0,.05,.12,.30,.46],[1,1,0,0,0]);w=np.interp(u,[0,.07,.20,.46],[0,1,1,.86])
+        RX=.128+(rx-.128)*w+.010*np.sin(np.pi*np.clip(u/.14,0,1));RY=ry+(.106-ry)*z;fo=.0035*np.sin(h*7+1)[None]*w[:,None]
+        co=C[:,None]+((RX[:,None]+fo)*np.sign(np.cos(h))*np.abs(np.cos(h))**.9)[...,None]*np.array((1.,0,0))+((RY[:,None]+fo)*np.sign(np.sin(h))*np.abs(np.sin(h))**.85)[...,None]*N[:,None]
+        s.sar.data.vertices.foreach_set('co',co.astype('f').ravel());s.sar.data.update()
     def limbs(s):
         sk=s.sk;s.arm=[];s.slv=[];s.leg=[];s.pnt=[];s.hand=[];s.foot=[];s.tekuk=[];s.cuff=[]
         for sx in(-1,1):
@@ -216,7 +230,7 @@ class Boy:
         sx=(-1,1)[k];a=V((sx*.118,.008,.205));e,w=s.ik(a,V(target),.135,.135,V(pole));p=s.path(a,e,w,13)
         settube(s.arm[k],p,[lerp(.031,.0192,i/11) for i in range(12)]+[.0172])
         q=p[:9] if False else [p[0].lerp(p[0],0)]+p[1:7]
-        q=[a+(a-V((0,.008,.2)))*-.25]+[p[i].lerp(p[i+1],.0) for i in range(6)]+[p[5].lerp(p[6],.6),p[6].lerp(p[7],.2)];settube(s.slv[k],q[:9],[.036,.047,.0475,.047,.0465,.046,.0465,.048,.049])
+        q=[a+(a-V((0,.008,.2)))*-.25]+[p[0],p[0].lerp(p[1],.8),p[1].lerp(p[2],.6),p[2].lerp(p[3],.4),p[3].lerp(p[4],.2),p[4],p[4].lerp(p[5],.55),p[5].lerp(p[6],.05)];settube(s.slv[k],q[:9],[.020,.0405,.0465,.047,.0465,.046,.0465,.048,.049])
         if s.SLV: settube(s.slv[k],[q[0]]+[p[i] for i in(0,1,3,5,7,9,10,11)],s.SLV)
         d=V(hd).normalized() if hd else (w-p[-3]).normalized();n=V(palm);n=(n-d*n.dot(d)).normalized()
         x=(-n).cross(d).normalized();mt=M((x,-n,d)).transposed().to_4x4();mt.translation=w-d*.004
@@ -230,12 +244,16 @@ class Boy:
         mt=Rm.to_4x4();mt.translation=an-Rm@V((0,.02,.072));s.foot[k].matrix_local=mt
         for kb in s.tekuk[k]: kb.value=max(0.,min(1.,pitch/.60))
         return kn-hp
-    def lids(s,o,lo=.0,gx=0.,gz=0.):
+    def lids(s,o,lo=.0,gx=0.,gz=0.,tawa=0.):
+        dlm=.0068*max(sm(0,.8,tawa),1-sm(.05,.45,o))  # mata tertutup: kelopak masuk rata dengan wajah
         for i in(0,1):
-            s.lo[i].hide_render=True  # kelopak bawah tampak seperti kantung mata
+            c,l0,nn=s.ec[i];c.location=l0-nn*dlm
+            s.lo[i].hide_render=True;s.lash2[i].hide_render=tawa<=.02;s.lash1[i].hide_render=tawa>.5  # kelopak bawah tampak seperti kantung mata
             s.gl[i].hide_render=o<.62;s.gl[i].rotation_euler=(-gz,0,gx-s.eyaw[i]*.75)
             s.eye[i].rotation_euler=(-gz,0,gx-s.eyaw[i]*.75)
             s.up[i].rotation_euler=(math.radians(lerp(24,-46,o))*1.0-gz*.35,(-1,1)[i]*.17,0);s.lo[i].rotation_euler=(math.pi+math.radians(lerp(20,52-lo*24,min(1,o*3))),0,0)
+            if tawa>.02:  # mata tertawa: kelopak bawah naik sampai membentuk lengkung ke atas
+                s.lo[i].hide_render=False;s.lo[i].rotation_euler=(math.pi+math.radians(lerp(60,-40,tawa)),0,0);s.up[i].rotation_euler=(math.radians(lerp(-40,-24,tawa)),0,0);s.gl[i].hide_render=tawa>.45
 def telapak(sx):
     """badan kaki dari tumit ke pangkal jari: penampang halus, alas rata, lengkung di sisi dalam"""
     from scipy.interpolate import PchipInterpolator as Pc
