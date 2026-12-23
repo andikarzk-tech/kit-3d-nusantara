@@ -76,15 +76,30 @@ def mulut_tawa(x):
         if e[j]>.22 and e[j]>=e[j-1] and e[j]>e[j+1]: o.append((j/50,'T'))
         elif e[j]<=e[j-1] and e[j]<e[j+1]: o.append((j/50,'t' if e[j]>.05 else 'G'))
     return [q for i,q in enumerate(o) if i==0 or q[0]-o[i-1][0]>.03]
+def rapat(x,maks=.09):
+    """buang jeda sunyi panjang di dalam tawa"""
+    n=SR//100;e=np.array([np.sqrt((x[i:i+n]**2).mean()) for i in range(0,len(x)-n,n)]);q=e<.06*e.max();o=[];r=0
+    for i,d in enumerate(q):
+        r=r+1 if d else 0
+        if r<=maks*100: o.append(x[i*n:(i+1)*n])
+    return np.concatenate(o)
+def sambung(B):
+    """semburan tawa -> satu tawa panjang yang mereda"""
+    A=np.zeros(0);h=int(.05*SR)
+    for i,x in enumerate(B):
+        x=rapat(x)*(1,.92,.74,.55)[min(i,3)];f=np.minimum(1,np.minimum(np.arange(len(x)),np.arange(len(x))[::-1])/900);A=np.r_[A,np.zeros(h if i else 0),x*f]
+    return A
 def main(fn):
     J=json.load(open(fn));os.makedirs('out',exist_ok=True)
     from supertonic import TTS
     T=TTS();t=J.get('jeda_awal',.5);A=np.zeros(0);D=dict(J,baris=[]);bag=[]
     for b in J['baris']:
-        v,nada,form=PEMAIN[b['siapa']];w,_=T.synthesize(b['teks'],voice_style=T.get_voice_style(voice_name=v),lang='id',total_steps=16,speed=b.get('laju',.86));T.save_audio(w,'out/_.wav')
-        x,sr=sf.read('out/_.wav');x=olah(x,sr,nada,form);L=len(x)/SR;P,W=([],[]) if b.get('tawa') else selaras(x,b['teks']);ml=mulut_tawa(x) if b.get('tawa') else mulut(P,L,x)
+        v,nada,form=PEMAIN[b['siapa']];buat=lambda q:T.synthesize(q,voice_style=T.get_voice_style(voice_name=v),lang='id',total_steps=16,speed=b.get('laju',.86))[0];bg=[]
+        if 'susul' in b: t=D['baris'][-1]['mulai']+b['susul']  # mulai sekian detik setelah awal baris sebelumnya
+        for q in(b['teks'] if isinstance(b['teks'],list) else [b['teks']]): T.save_audio(buat(q),'out/_.wav');x,sr=sf.read('out/_.wav');bg.append(olah(x,sr,nada,form))
+        x=sambung(bg) if b.get('tawa') else bg[0];L=len(x)/SR;P,W=([],[]) if b.get('tawa') else selaras(x,b['teks']);ml=mulut_tawa(x) if b.get('tawa') else mulut(P,L,x)
         D['baris'].append(dict(b,mulai=round(t,3),selesai=round(t+L,3),kata=[(round(t+a,3),k) for a,k in W],mulut=[(round(t+a,3),k) for a,k in ml]));bag.append((t,x));t+=L+b.get('jeda',.45)
-    D['durasi']=round(max(t+J.get('jeda_akhir',.8),J.get('durasi_min',0)),2);D['frame']=int(D['durasi']*24);A=np.zeros(int(D['durasi']*SR)+1)
+    D['durasi']=round(max(max(q['selesai'] for q in D['baris'])+J.get('jeda_akhir',.8),J.get('durasi_min',0)),2);D['frame']=int(D['durasi']*24);A=np.zeros(int(D['durasi']*SR)+1)
     for a,x in bag: i=int(a*SR);A[i:i+len(x)]+=x[:len(A)-i]
     sf.write('out/suara.wav',A/max(1,np.abs(A).max()/.95),SR);json.dump(D,open('out/dialog.json','w'),ensure_ascii=False,indent=1);os.remove('out/_.wav');print(json.dumps(D,ensure_ascii=False))
 if __name__=='__main__': main(sys.argv[1])
