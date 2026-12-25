@@ -1,5 +1,5 @@
 name: Audisi suara
-on: {workflow_dispatch: {}}
+on: {workflow_dispatch: {inputs: {naskah: {description: "Nama-nama naskah, dipisah spasi", default: "pamit_A pamit_B pamit_C"}}}}
 permissions: {contents: write}
 jobs:
   audisi:
@@ -12,7 +12,8 @@ jobs:
         with: {python-version: "3.12"}
       - uses: actions/cache@v4
         with: {path: "~/.cache", key: suara-supertonic3-v1}
-      - run: pip install -q supertonic==1.3.1 "transformers<5" praat-parselmouth soundfile pyworld && pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-      - run: python audisi.py
+      - run: pip install -q supertonic==1.3.1 praat-parselmouth soundfile pyworld espeakng-loader scipy "setuptools<81"
+      - env: {NASKAH: "${{ inputs.naskah }}"}
+        run: python audisi.py $NASKAH
       - env: {GH_TOKEN: "${{ github.token }}"}
-        run: CABANG=suara bash simpan.sh out
+        run: CABANG=suara bash simpan.sh mp3

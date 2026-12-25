@@ -1,0 +1,6 @@
+{"adegan":"pamit","jeda_awal":0.8,"jeda_akhir":1.5,"baris":[
+ {"siapa": "jaka", "teks": "Ibu, Jaka pamit merantau, ya.", "laju": 0.76, "jeda": 0.7},
+ {"siapa": "ibu", "teks": "Pergilah, Nak. Jangan lupa pulang.", "laju": 0.74, "jeda": 0.25},
+ {"siapa": "ibu", "tangis": true, "teks": "(menangis)", "rekaman": [["99499", 1.95, 7.1, 1.0, 1.0]], "kuat": 0.7},
+ {"siapa": "jaka", "teks": "Jaka janji, Bu.", "laju": 0.74, "susul": 1.7, "jeda": 0.3},
+ {"siapa": "jaka", "tangis": true, "teks": "(menangis)", "rekaman": [["157163", 0.2, 4.4, 1.12, 1.0]], "kuat": 0.6}]}

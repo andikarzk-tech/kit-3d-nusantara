@@ -92,6 +92,7 @@ def sambung(B):
 def denyut(x):
     """keras-lembutnya tawa tiap 1/50 detik (0..1), untuk guncangan bahu"""
     n=SR//50;e=np.array([np.sqrt((x[i:i+n]**2).mean()) for i in range(0,len(x)-n,n)]);e=np.convolve(np.pad(e,2,'edge'),[.1,.25,.3,.25,.1],'valid');return [round(float(v),3) for v in np.minimum(1,e/np.percentile(e,97))]
+nir=lambda b:b.get('tawa') or b.get('tangis')  # suara tanpa kata
 def main(fn):
     J=json.load(open(fn));os.makedirs('out',exist_ok=True)
     from supertonic import TTS
@@ -101,9 +102,9 @@ def main(fn):
         if 'susul' in b: t=D['baris'][-1]['mulai']+b['susul']  # mulai sekian detik setelah awal baris sebelumnya
         if 'rekaman' in b: import tawa;x=tawa.rangkai(b['rekaman'])*b.get('kuat',1.)  # tawa manusia asli (CC0)
         for q in [] if 'rekaman' in b else(b['teks'] if isinstance(b['teks'],list) else [b['teks']]): T.save_audio(buat(q),'out/_.wav');x,sr=sf.read('out/_.wav');bg.append(olah(x,sr,nada,form))
-        x=x if 'rekaman' in b else sambung(bg) if b.get('tawa') else bg[0];L=len(x)/SR;P,W=([],[]) if b.get('tawa') else selaras(x,b['teks']);ml=mulut_tawa(x) if b.get('tawa') else mulut(P,L,x)
+        x=x if 'rekaman' in b else sambung(bg) if nir(b) else bg[0];L=len(x)/SR;P,W=([],[]) if nir(b) else selaras(x,b['teks']);ml=mulut_tawa(x) if nir(b) else mulut(P,L,x)
         D['baris'].append(dict(b,mulai=round(t,3),selesai=round(t+L,3),kata=[(round(t+a,3),k) for a,k in W],mulut=[(round(t+a,3),k) for a,k in ml]));bag.append((t,x));t+=L+b.get('jeda',.45)
     D['durasi']=round(max(max(q['selesai'] for q in D['baris'])+J.get('jeda_akhir',.8),J.get('durasi_min',0)),2);D['frame']=int(D['durasi']*24);A=np.zeros(int(D['durasi']*SR)+1)
     for a,x in bag: i=int(a*SR);A[i:i+len(x)]+=x[:len(A)-i]
-    sf.write('out/suara.wav',A/max(1,np.abs(A).max()/.95),SR);[d.update(guncang=denyut(x)) for d,(a,x) in zip(D['baris'],bag) if d.get('tawa')];json.dump(D,open('out/dialog.json','w'),ensure_ascii=False,indent=1);os.path.exists('out/_.wav') and os.remove('out/_.wav');print(json.dumps(D,ensure_ascii=False))
+    sf.write('out/suara.wav',A/max(1,np.abs(A).max()/.95),SR);[d.update(guncang=denyut(x)) for d,(a,x) in zip(D['baris'],bag) if nir(d)];json.dump(D,open('out/dialog.json','w'),ensure_ascii=False,indent=1);os.path.exists('out/_.wav') and os.remove('out/_.wav');print(json.dumps(D,ensure_ascii=False))
 if __name__=='__main__': main(sys.argv[1])
