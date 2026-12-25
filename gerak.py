@@ -62,9 +62,11 @@ def pembaca_mulut(baris,nama):
         return list(SH['S'])
     return f
 
-def denyut(t,awal,akhir,hz=4.6):
+def denyut(t,awal,akhir,hz=4.6,isi=None):
     """(kuat 0..1, ayunan 0..1) tawa: naik cepat, reda pelan"""
-    e=sm(awal-.10,awal+.18,t)*(1-sm(akhir-.15,akhir+.95,t));return e,abs(math.sin((t-awal)*math.pi*hz))
+    e=sm(awal-.10,awal+.18,t)*(1-sm(akhir-.15,akhir+.95,t))
+    if isi: i=(t-awal)*50;j=int(i);return e,(lerp(isi[j],isi[min(j+1,len(isi)-1)],i-j) if 0<=j<len(isi) else 0.)
+    return e,abs(math.sin((t-awal)*math.pi*hz))
 def duduk(s,t,pos,yaw,kaki,wajah,lengan=(None,None),condong=0.,tawa=(0.,0.),miring=0.,ph=0.):
     """duduk di anak tangga. pos: titik dudukan (dunia); kaki[k]: (x,y,z) telapak di ruang badan"""
     b=s.o;b.duduk=True;br=math.sin(t*2.1+ph);e,d=tawa

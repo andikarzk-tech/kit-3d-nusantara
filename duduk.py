@@ -26,7 +26,7 @@ LJ0=urut([(-1,kj0),(tKe-.35,kj0),(tKe+.02,capit(-1)),(BR[0]['selesai'],capit(-1)
 LJ1=urut([(-1,kj),(tKe-.35,kj),(tKe+.02,capit(1)),(BR[0]['selesai'],capit(1)),(BR[0]['selesai']+.45,kj),(tAt-.30,kj),(tAt+.12,ATAS),(BR[2]['selesai']+.10,ATAS),(TJ-.02 if TJ-.02>BR[2]['selesai']+.2 else BR[2]['selesai']+.6,PERUT),(99,PERUT)])
 LI1=urut([(-1,ki),(TI-.05,ki),(TI+.34,TUTUP),(TE-.30,TUTUP),(TE+.35,ki),(99,ki)])
 def pose(t):
-    world.anim(t);im=I.head.matrix_world.translation.copy();jm=J.head.matrix_world.translation.copy();dpn=V((-1.6,-3,1.1));tI=denyut(t,TI,EI-.35);tJ=denyut(t,TJ,EJ-.30,5.0)
+    world.anim(t);im=I.head.matrix_world.translation.copy();jm=J.head.matrix_world.translation.copy();dpn=V((-1.6,-3,1.1));tI=denyut(t,TI,EI-.55,isi=BR[3].get('guncang'));tJ=denyut(t,TJ,EJ-.15,isi=BR[4].get('guncang'))
     a=.92*sm(.1,.5,t);PI_.duduk(t,SI,YI,KI,dict(mata=[(jm,a),(dpn,1-a)],nod=.05*bmp(t,tMe+.2,.15)+.06*bmp(t,tMa+.1,.13),alis=.28+.45*bmp(t,tMe+.1,.4)+.5*bmp(t,tMa,.4),senyum=.5,roll=-.05+.08*sm(C1,C1+.5,t)*(1-tI[0]),kedip=(.3,tMe+.45,C1+.35,tAt+.1)),lengan=(None,LI1),condong=.03+.05*sm(tKe,tKe+.4,t),tawa=tI,miring=.05*tI[0],ph=2.)
     b=.93*(1-.75*bmp(t,tPo,.30));up=V((-1.5,1.3,3.4));u=.60*sm(tAt-.15,tAt+.15,t)*(1-sm(BR[2]['selesai']-.15,BR[2]['selesai']+.25,t))
     PJ.duduk(t,SJ,YJ,KJ,dict(mata=[(im,.93*(1-u)),(dpn,.07*(1-u)),(up,u)],nod=.07*bmp(t,tKe+.1,.11)+.07*bmp(t,tMe+.15,.12)-.04*bmp(t,tAt+.1,.2),alis=.35+.75*sm(tKe-.1,tKe+.1,t)*(1-sm(C1,C1+.4,t))+.6*sm(tAt-.2,tAt,t)*(1-tJ[0]),senyum=.5,buka=.98,roll=.05*math.sin(t*1.1),kedip=(.5,BR[0]['selesai']+.2,C2+.12)),lengan=(LJ0,LJ1),condong=.05+.09*sm(tKe-.1,tKe+.3,t)*(1-sm(C1,C1+.5,t))-.10*tJ[0],tawa=tJ,miring=-.05*tJ[0],ph=.5)

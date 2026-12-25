@@ -1,6 +1,6 @@
-{"adegan":"duduk","jeda_awal":0.7,"jeda_akhir":1.4,"baris":[
- {"siapa":"jaka","teks":"Bu, tadi ada kepiting mengejar aku!","laju":0.82,"jeda":0.4},
- {"siapa":"ibu","teks":"Terus, kamu lari ke mana?","jeda":0.5},
- {"siapa":"jaka","teks":"Ke atas pohon kelapa!","laju":0.80,"jeda":0.55},
- {"siapa":"ibu","tawa":true,"teks":["Ha ha ha! <laugh>","Hahaha! <laugh>","Ha ha ha! <laugh>"],"laju":0.86},
- {"siapa":"jaka","tawa":true,"susul":0.75,"teks":["Ha ha ha! <laugh>","Hahaha! <laugh>","Ha ha ha! <laugh>"],"laju":0.86}]}
+{"adegan":"duduk","jeda_awal":0.7,"jeda_akhir":1.2,"baris":[
+ {"siapa": "jaka", "teks": "Bu, tadi ada kepiting mengejar aku!", "laju": 0.82, "jeda": 0.4},
+ {"siapa": "ibu", "teks": "Terus, kamu lari ke mana?", "jeda": 0.5},
+ {"siapa": "jaka", "teks": "Ke atas pohon kelapa!", "laju": 0.8, "jeda": 0.55},
+ {"siapa": "ibu", "tawa": true, "teks": "(tertawa)", "rekaman": [["319346", 0.12, 2.2, 1.0, 1.0], ["319347", 0.05, 2.3, 1.0, 0.85, -0.08]]},
+ {"siapa": "jaka", "tawa": true, "teks": "(tertawa)", "susul": 0.9, "kuat": 0.85, "rekaman": [["389640", 4.05, 6.6, 1.28, 1.0]]}]}

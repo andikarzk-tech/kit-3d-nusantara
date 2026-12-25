@@ -25,7 +25,7 @@ jobs:
         with: {python-version: "3.12"}
       - uses: actions/cache@v4
         with: {path: "~/.cache", key: suara-supertonic3-v1}
-      - run: pip install -q supertonic==1.3.1 praat-parselmouth soundfile pyworld espeakng-loader "setuptools<81"
+      - run: pip install -q supertonic==1.3.1 praat-parselmouth soundfile pyworld espeakng-loader scipy "setuptools<81"
       - run: python suara.py "naskah/$NASKAH.json" && python bg.py
       - id: p
         run: |
