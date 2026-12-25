@@ -101,3 +101,34 @@ def urut(K):
                 u=sm(t0,t1,t);x,y=g(x),g(y);o=[p.lerp(q,u) for p,q in zip(x[:4],y[:4])];o[0]=o[0]+V((0,-.045,.01))*math.sin(math.pi*u);return (*o,x[4] if u<.45 else y[4])
         return g(K[-1][1])
     return f
+class Airmata:
+    """aliran tipis + butir air mata yang menuruni pipi. isi(k,u): k sisi, u 0..1 = posisi butir (<0 sembunyi)"""
+    def __init__(s,b):
+        m=mat('airmata','#ffffff',.03,Transmission_Weight=1.,IOR=1.25,Coat_Weight=1.,Coat_Roughness=.02,Emission_Color=(.8,.93,1,1),Emission_Strength=.16);s.b=b;P,F=ico();s.bt=[mesh('butir',P,F,m,b.head) for _ in(0,1)];s.al=[tube('alir',m,10,b.head,4) for _ in(0,1)]
+    def titik(s,k,u): sx=(-1,1)[k];return s.b.surf(sx*(.076+.008*math.sin(u*2.4)+.002*math.sin(u*8)),lerp(-.044,-.142,u),-.0004)
+    def isi(s,k,u,basah=1.):
+        o,a=s.bt[k],s.al[k];o.hide_render=a.hide_render=u<0
+        if u<0: return
+        q=min(1,u);p=s.titik(k,q);g=sm(0,.12,u)*(1-sm(1.,1.15,u));o.location=p;o.scale=(.0098*g+1e-5,.0066*g+1e-5,.0135*g+1e-5);settube(a,[s.titik(k,q*i/9) for i in range(10)],[(.0009+.0042*(i/9)**2.6)*basah*g+1e-5 for i in range(10)])
+def berdiri(s,t,pos,yaw,wajah,lengan=(None,None),pinggul=.425,condong=0.,miring=0.,putar=0.,kaki=((0,0),(0,0)),sedu=(0.,0.),ph=0.,mulut=None):
+    """berdiri di tempat (pamit, memeluk, menangis). kaki[k]: (geser x,geser y). sedu: (kuat,ayunan) tangis"""
+    b=s.o;b.duduk=False;br=math.sin(t*2.1+ph);e,d=sedu;w=.004*math.sin(t*.9+ph)
+    b.root.location=pos;b.root.rotation_euler=(0,0,yaw);b.hip.location=(w,0,pinggul+.001*br);b.hip.rotation_euler=(condong*.25,0,0)
+    b.chest.rotation_euler=(condong+.012*br+.05*e*d,miring,putar);b.chest.location=(0,0,.06+.007*e*d);b.chest.scale=(1+.005*br+.008*e*d,1+.011*br+.012*e*d,1+.004*br)
+    b.sethead((0,0,0));bpy.context.view_layer.update()
+    if 'kepala' in wajah: b.sethead(tuple(V(wajah['kepala'])+V((.05*e*d,0,0))));gx=gz=0.
+    else:
+        h=b.head.matrix_world.translation.copy();a=p=0.
+        for q,wt in wajah['mata']: u=(q-h).normalized();a+=wt*math.atan2(u.x,-u.y);p+=wt*math.asin(u.z)
+        a=(a-yaw+math.pi)%(2*math.pi)-math.pi;a=max(-1.05,min(1.05,a));p=max(-.34,min(.34,p));ha=a*wajah.get('ikut',.7);gx=max(-.3,min(.3,a-ha));gz=max(-.16,min(.24,p*.4))
+        b.sethead((-p*.62+wajah.get('nod',0)-condong*.8+.05*e*d,wajah.get('roll',0)-miring*.7,ha-putar))
+    bl=max([math.exp(-((t-q)/.05)**2) for q in wajah.get('kedip',())]+[0.]);b.lids(max(0,wajah.get('buka',.92)*(1-bl)),wajah.get('senyum',.2),gx,gz)
+    b.setbrow(wajah.get('alis',.2),wajah.get('sedih',0.));m=s.visem(s.n,t);g=(.044,.004+.012*d,-1.15);r=wajah.get('murung',0.);m=[m[0],m[1],lerp(m[2],-.75,r)];b.setmouth(*[lerp(q,z,e) for q,z in zip(m,g)]);bpy.context.view_layer.update();lt=[]
+    for k in(0,1): sx=(-1,1)[k];lt.append(b.setleg(k,V((sx*.060+kaki[k][0],kaki[k][1],0)),0,sx*.14,.1805 if pinggul<.42 else .169))
+    b.setsar(.003*math.sin(t*1.3),.003*math.sin(t*1.9),*[max(0,(-q.y-.03)*1.1) for q in lt])
+    for k in(0,1):
+        sx=(-1,1)[k];tg,pl,pm,hd,o=lengan[k](t,b) if callable(lengan[k]) else lengan[k] or (V((sx*.185,-.035,-.045)),V((sx*.5,.7,-.5)),V((-sx,.1,0)),V((sx*.04,-.18,-1)),0);b.setarm(k,tg+V((0,0,.006*e*d)),pl,pm,o,hd)
+Pemain.berdiri=berdiri
+def pegang(p,siku,telapak,jari,o=0):
+    """tangan ke titik dunia (memeluk, mengusap)"""
+    return lambda t,b:(ke_dada(b,p(t) if callable(p) else p),arah_dada(b,siku),arah_dada(b,telapak),arah_dada(b,jari),o)
