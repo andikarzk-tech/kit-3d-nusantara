@@ -14,7 +14,7 @@ def kulit_kepala():
     x=t.n('SeparateXYZ',{'Vector':o}).outputs;z=t.ramp(t.math('ADD',t.math('MULTIPLY',x[2],5.),t.math('ADD',t.math('MULTIPLY',t.math('ABSOLUTE',x[0]),-1.1),.80)),[(0,1.),(.18,1.),(.42,0.),(1,0.)],'EASE');y=t.ramp(t.math('ADD',t.math('MULTIPLY',x[1],4.),.5),[(0,1.),(.55,1.),(.85,0.),(1,0.)],'EASE')
     t.col(t.mix(t.math('MULTIPLY',t.math('MULTIPLY',z,y),.24*min(1.5,KB)),c,lin('#4a2c20')));return m
 class Doni(Boy):
-    TINGGI=1.03;KEP=1.02;KZ=.474;PINGGUL=.42;RAMBUT=1;BREWOK=1.;LEHER=.052;TLX=.189;ALIS=.001;ALISGERAK=.016;LIP='#a5583f';MATA=.0088
+    TINGGI=1.03;KEP=1.02;KZ=.474;PINGGUL=.42;RAMBUT=3;BREWOK=.45;LOGO=False;PANJANG=False;SEPATU=False;LEHER=.052;TLX=.189;ALIS=.001;ALISGERAK=.016;LIP='#a5583f';MATA=.0088
     FACE=[('k',(.192,.187,.203,.030,.085)),('s',(0,-.189,-.020),(.029,.032,.025))]
     def __init__(s):
         global KB;KB=s.BREWOK;lama=boy.headskin,boy.skinmat;boy.headskin,boy.skinmat=kulit_kepala,kulit;super().__init__();boy.headskin,boy.skinmat=lama;s.brewok();s.sandal()
@@ -45,7 +45,8 @@ class Doni(Boy):
         for k in range(8):
             v=k/7;L=pj[w][:,None]*(.86+.14*np.sin(np.arange(len(d))*1.3))[:,None];p=akar+L*v*(d*(1-v)*.55+ar[w]*(.45+.55*v));t=ga[w]+pj[w][:,None]*v*(g[w]*(1-v)*.55+ar[w]*(.45+.55*v));p[:,2]-=.012*v*v*(1-atas[w]);u=min(1,v**1.15)*.93;P.append(p*(1-u)+t*u)
         P,ok=boy.potong(np.stack(P,1));strands('rambutD',P,np.linspace(1,.35,8)[None]*np.full((len(P),1),.0016),m,s.head)
-        V0,F=ico();q=batas(V0)-.005;mesh('capD',V0*np.array((.2005,.1945,.2025))+C,[f for f in F if all(V0[i][2]>q[i] and not di_telinga(V0[i]*.2+C) for i in f)],cap,s.head)
+        B=bmesh.new();bmesh.ops.create_icosphere(B,subdivisions=5,radius=1);B.verts.ensure_lookup_table();V0=np.array([v.co for v in B.verts]);F=[[v.index for v in f.verts] for f in B.faces];B.free()
+        q=V0[:,2]-batas(V0);mesh('capD',V0*np.array((.2005,.1950,.2060))+C,[f for f in F if q[f].mean()>-.012 and not di_telinga(V0[f].mean(0)*.2+C)],cap,s.head)
     def brewok(s):
         r=np.random.default_rng(3);P=[]
         while len(P)<int(2600*s.BREWOK):
@@ -68,18 +69,29 @@ class Doni(Boy):
         def kaos(nm,kain=False):
             m=mat(nm,'#dd9410',.86,Sheen_Weight=.35);t=NT(m);o=t.kain(.27,.044) if kain else t.obj();t.col(t.mix(t.math('MULTIPLY',t.noise(o,7.),.22),lin('#e09a12'),lin('#bd780a')))
             w=t.noise(t.n('Mapping',{'Vector':o,'Scale':(300,300,300)}).outputs[0],1.,1.);t.bump(t.math('ADD',t.math('MULTIPLY',w,.10),t.noise(o,9.,2.)),.55,.022);return m
-        m=s.kaos=kaos('kaosD');s.lurik2=kaos('lenganD',True);tr=mat('kerahD','#b87608',.85)
+        m=s.kaos=kaos('kaosD');s.lurik2=kaos('lenganD',True);tr=mat('kerahD','#cd880c',.88,Sheen_Weight=.3)
         from scipy.interpolate import PchipInterpolator as Pc
         Z=(-.118,-.09,-.03,.04,.11,.17,.215,.245);X=(.146,.147,.138,.128,.130,.134,.122,.092);Y=(.120,.121,.111,.101,.103,.101,.088,.074);pr=[('s',(0,.005,z),(float(Pc(Z,X)(z)),float(Pc(Z,Y)(z)),.040)) for z in np.arange(-.088,.236,.010)]+[('s',(sx*.112,.008,.200),(.050,.054,.050)) for sx in(-1,1)]+[('s',(0,.005,-.098),(.146,.120,.020))]+[('s',(0,.011,.250),(.070,.067,.026))]
         s.torso=blob('torso',pr,.0085,14,m,s.chest,1)
-        r=tube('collar',tr,17,s.chest,3);settube(r,[(.0625*math.sin(a),.012-.0610*math.cos(a),.2665-.009*math.cos(a)) for a in np.linspace(0,2*math.pi,17)],[.0085]*17)
-        s.pant=mat('celanaD','#7c8188',.9,Sheen_Weight=.2);t=NT(s.pant);t.bump(t.noise(t.obj(),14.,2.),.5,.02)
+        bv=BVHTree.FromPolygons([v.co for v in s.torso.data.vertices],[p.vertices[:] for p in s.torso.data.polygons]);K=[]
+        for g in np.linspace(0,2*math.pi,25):
+            x,y=.0625*math.sin(g),.012-.0600*math.cos(g);h=bv.ray_cast(V((x,y,.5)),V((0,0,-1)))[0];K.append((x,y,(h.z if h else .262)-.0035))
+        z=np.array([k[2] for k in K[:-1]]);z=np.real(np.fft.ifft(np.fft.fft(z)*(np.abs(np.fft.fftfreq(24)*24)<3.5)));K=[(k[0],k[1],float(z[i%24])) for i,k in enumerate(K)]
+        settube(tube('collar',tr,25,s.chest,4),K,[.0098]*25)
+        if s.LOGO:  # garis bendera Jerman kecil di dada kiri
+            for i,h in enumerate(('#17171b','#c8202a','#ffc61a','#fff6e0')):
+                n=9;vs=[]
+                for q in range(n):
+                    for w in(0,1): x=(.040+.044*q/(n-1)) if i<3 else (.0375+.049*q/(n-1));zz=(.158-.0115*(i+w)) if i<3 else (.1605-.0395*w);p=bv.ray_cast(V((x,-1,zz)),V((0,1,0)));vs.append(p[0]+p[1]*(.0018 if i<3 else .0010))
+                mesh('logo',vs,[[2*q,2*q+1,2*q+3,2*q+2] for q in range(n-1)],mat('logo'+h,h,.7),s.chest)
+        s.pant=mat('celanaD','#3f4a5c' if s.PANJANG else '#7c8188',.9,Sheen_Weight=.2);t=NT(s.pant);t.bump(t.noise(t.obj(),14.,2.),.5,.02)
         blob('pinggul',[('s',(0,.004,-.005),(.122,.096,.060)),('s',(.050,.004,-.035),(.074,.086,.055)),('s',(-.050,.004,-.035),(.074,.086,.055))],.008,6,s.pant,s.hip,1)
     def setsar(s,*a): pass
     def setleg(s,k,foot,pitch,yaw=0.,L=None):
         L=L or (s.hip.location.z-.092)/2*1.012;kn=super().setleg(k,foot,pitch,yaw,L);p=[q.co.to_3d() for q in s.leg[k].data.splines[0].points]
-        settube(s.pnt[k],[p[0]+V((0,0,.02))]+p[1:7],[.044,.053,.060,.065,.068,.071,.073]);return kn
+        settube(s.pnt[k],[p[0]+V((0,0,.02))]+p[1:7],[.044,.053,.060,.065,.068,.071,.073]) if not s.PANJANG else settube(s.pnt[k],[p[0]+V((0,0,.02)),p[1],p[3],p[5],p[7],p[9],p[10].lerp(p[11],.8)],[.044,.054,.060,.059,.056,.053,.052]);return kn
     def sandal(s):
+        if s.SEPATU: return s.sepatu()
         so=mat('solD','#232327',.6);st=mat('taliD','#17171b',.45)
         for k,sx in enumerate((-1,1)):
             f=s.foot[k];bv=BVHTree.FromPolygons([v.co for v in f.data.vertices],[p.vertices[:] for p in f.data.polygons]);Y=np.linspace(-.112,.062,40);from_=[];hw=np.interp(Y,[-.112,-.104,-.09,-.06,-.03,.0,.03,.05,.062],[.004,.024,.037,.045,.041,.035,.034,.026,.004]);cx=np.interp(Y,[-.112,-.06,.062],[-.004,.003,.001])*sx
@@ -89,6 +101,19 @@ class Doni(Boy):
             for e in(-1,1):
                 a=[V((g,-.071,.004)),V((g,-.069,.026)),top(g+e*.006,-.056),top(g*.6+e*.018,-.040),V((e*.034+.002*sx,-.022,.030)),V((e*.0385+.002*sx,-.006,.014)),V((e*.036+.002*sx,.004,.0))]
                 settube(tube('tali',st,7,f,3),a,[.0048,.0050,.0062,.0066,.0066,.0062,.0055])
+def _sepatu(s):
+    ka=mat('sepatuD','#f2efe8',.6);so=mat('solputih','#fbfaf5',.55);ta=mat('taliputih','#d9d4c8',.7)
+    for k,sx in enumerate((-1,1)):
+        f=s.foot[k];f.hide_render=True
+        for o in f.children: o.hide_render=True
+        for o in bpy.data.objects:
+            if o.name.startswith('kukuK') and o.parent==f: o.hide_render=True
+        b=blob('sepatu',[('s',(.003*sx,-.078,.026),(.046,.042,.029)),('s',(.002*sx,-.045,.032),(.044,.046,.034)),('s',(0,-.012,.038),(.038,.044,.040)),('s',(0,.022,.040),(.035,.040,.042)),('s',(0,.040,.034),(.032,.026,.036)),('c',(0,.018,.052),(0,.019,.082),.033,.031)],.005,6,ka,f,1)
+        Y=np.linspace(-.124,.070,40);hw=np.interp(Y,[-.124,-.114,-.098,-.06,-.02,.02,.05,.064,.070],[.006,.030,.045,.050,.043,.040,.035,.020,.005]);cx=np.interp(Y,[-.12,0,.07],[.004,0,0])*sx;ring=[(cx[i]+hw[i],Y[i]) for i in range(40)]+[(cx[i]-hw[i],Y[i]) for i in range(39,-1,-1)];n=len(ring)
+        o=mesh('solp',[(x,y,z) for z in(-.015,.010) for x,y in ring],[[i,(i+1)%n,n+(i+1)%n,n+i] for i in range(n)]+[list(range(n))[::-1],[n+i for i in range(n)]],so,f,False);q=o.modifiers.new('b','BEVEL');q.width=.005;q.segments=3;q.limit_method='ANGLE'
+        bv=BVHTree.FromPolygons([v.co for v in b.data.vertices],[p.vertices[:] for p in b.data.polygons]);top=lambda x,y,d=.002:(lambda h:(h if h else V((x,y,.05)))+V((0,0,d)))(bv.ray_cast(V((x,y,.3)),V((0,0,-1)))[0])
+        for y in(-.060,-.046,-.032): settube(tube('tl',ta,7,f,3),[top(x,y) for x in np.linspace(-.021,.021,7)],[.0036]*7)
+Doni.sepatu=_sepatu
 def diri(b,t=0.,pos=(0,0,0),yaw=0.,putar=0.,condong=0.,kepala=(0,0,0),mata=(0,0),alis=.25,sedih=0.,buka=.95,senyum=.6,mulut=(.052,.004,.85),lengan=(None,None),kaki=((0,0),(0,0))):
     """pose berdiri Doni"""
     b.root.location=V(pos)+V((0,0,.015*b.TINGGI));b.root.rotation_euler=(0,0,yaw);b.hip.location=(0,0,b.PINGGUL);b.hip.rotation_euler=(0,0,0);b.chest.location=(0,0,.06);b.chest.rotation_euler=(condong,0,putar);b.sethead(kepala);b.lids(buka,senyum,*mata);b.setbrow(alis,sedih);b.setmouth(*mulut);bpy.context.view_layer.update()
