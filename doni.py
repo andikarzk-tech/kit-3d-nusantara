@@ -1,7 +1,7 @@
 """Doni (Deutscheasy): pemuda Indonesia, rambut jabrik, brewok tipis, kaos kuning mustard, celana pendek abu, sandal jepit."""
 import boy
 from kit import *
-from boy import Boy,di_telinga
+from boy import Boy,di_telinga,kuku
 KULIT='#c78c64'
 def kulit(nama='skinD'):
     m=mat(nama,KULIT,.48,Subsurface_Weight=.22,Subsurface_Scale=.03,Specular_IOR_Level=.4);m.node_tree.nodes['Principled BSDF'].inputs['Subsurface Radius'].default_value=(1,.35,.18)
@@ -14,10 +14,18 @@ def kulit_kepala():
     x=t.n('SeparateXYZ',{'Vector':o}).outputs;z=t.ramp(t.math('ADD',t.math('MULTIPLY',x[2],5.),t.math('ADD',t.math('MULTIPLY',t.math('ABSOLUTE',x[0]),-1.1),.80)),[(0,1.),(.18,1.),(.42,0.),(1,0.)],'EASE');y=t.ramp(t.math('ADD',t.math('MULTIPLY',x[1],4.),.5),[(0,1.),(.55,1.),(.85,0.),(1,0.)],'EASE')
     t.col(t.mix(t.math('MULTIPLY',t.math('MULTIPLY',z,y),.24*min(1.5,KB)),c,lin('#4a2c20')));return m
 class Doni(Boy):
-    TINGGI=1.03;KEP=1.02;KZ=.474;PINGGUL=.42;RAMBUT=3;BREWOK=.45;LOGO=False;PANJANG=False;SEPATU=False;LEHER=.052;TLX=.189;ALIS=.001;ALISGERAK=.016;LIP='#a5583f';MATA=.0088
+    TINGGI=1.03;KEP=1.02;KZ=.474;PINGGUL=.42;RAMBUT=3;BREWOK=.26;LOGO=True;PANJANG=True;SEPATU=True;LEHER=.052;TLX=.189;ALIS=.001;ALISGERAK=.016;LIP='#a5583f';MATA=.0088
     FACE=[('k',(.192,.187,.203,.030,.085)),('s',(0,-.189,-.020),(.029,.032,.025))]
     def __init__(s):
         global KB;KB=s.BREWOK;lama=boy.headskin,boy.skinmat;boy.headskin,boy.skinmat=kulit_kepala,kulit;super().__init__();boy.headskin,boy.skinmat=lama;s.brewok();s.sandal()
+    def surf(s,x,z,off=0.):
+        # permukaan wajah saat rahang turun, supaya bagian dalam mulut tidak tertutup dagu
+        a=super().surf(x,z,off);kb=s.face.data.shape_keys
+        if not kb or z>-.05: return a
+        if not hasattr(s,'bvh2'): q=kb.key_blocks['jaw'].data;s.bvh2=BVHTree.FromPolygons([v.co for v in q],[p.vertices[:] for p in s.face.data.polygons])
+        h=s.bvh2.ray_cast(V((x,-1,z)),V((0,1,0)))
+        if not h[0]: return a
+        v=kb.key_blocks['jaw'].value;b=h[0]+h[1]*off;y=min(a.y,a.y+(b.y-a.y)*min(1.,v*1.15));return V((a.x,y-.0006*v,a.z))
     def telinga(s,m):
         super().telinga(m)
         for q in bpy.data.materials:
@@ -56,10 +64,23 @@ class Doni(Boy):
             h=s.bvh.ray_cast(V((x,-1,z)),V((0,1,0)))
             if not h[0] or h[0].y>.02: continue
             n=h[1];d=(n*.55+V((x*1.2,-.2,-1.))*.6+V(r.normal(size=3)*.25)).normalized();a=h[0]-n*.0008;P.append([tuple(a+d*q) for q in(0,.0018,.0036)])
-        strands('brewok',np.array(P),np.tile(np.array((.00050,.00042,.0002))*(.75+.25*s.BREWOK),(len(P),1)),mat('brewokD','#2a1a14',.6),s.head)
+        s.bp=np.array(P);z,y=s.bp[:,0,2],s.bp[:,0,1];h=lambda a,b,x:(lambda u:u*u*(3-2*u))(np.clip((x-a)/(b-a),0,1));s.bw=(np.where(z<-.075,h(-.075,-.125,z),0)*np.where(y<.06,h(.06,-.06,y),1))[:,None]
+        s.bo=strands('brewok',np.array(P),np.tile(np.array((.00050,.00042,.0002))*(.75+.25*s.BREWOK),(len(P),1)),mat('brewokD','#2a1a14',.6),s.head)
     def limbs(s):
         super().limbs()
-        for k in(0,1): bpy.data.objects.remove(s.pnt[k]);s.pnt[k]=lengan_kain('celana',s.pant,7,s.root)
+        for k in(0,1): bpy.data.objects.remove(s.pnt[k]);s.pnt[k]=lengan_kain('celana',s.pant,7,s.root);s.hand[k]=s.hand[k]+(s.tangan((-1,1)[k],False),s.tangan((-1,1)[k],True))
+    def tangan(s,sx,jempol):
+        """tangan mengepal (3) dan jempol (4); sumbu sama dengan tangan lain di kit"""
+        pr=[('s',(0,0,.028),(.0285,.0145,.029)),('c',(0,0,.002),(0,0,.020),.0194,.0165),('s',(0,0,.014),(.0225,.0155,.018)),('s',(0,-.004,.042),(.0285,.0135,.015))];NL=[]
+        for x,l,z0,r in((-.0222,.039,.046,.0070),(-.0076,.046,.0495,.0074),(.0074,.043,.0485,.0073),(.0214,.033,.044,.0064)):
+            b=V((x*sx,0,z0));f=lambda c:V((0,-math.sin(c),math.cos(c)));q=b+f(1.42)*l*.46;w=q+f(2.95)*l*.31;t=w+f(3.95)*l*.25
+            pr+=[('c',b-V((0,0,.012)),b,r,r),('c',b,q,r,r),('c',q,w,r,r*.95),('c',w,t,r*.95,r*.84)];NL.append((t,t-w,(0,1,0),r*.84))
+        if jempol: th=V((-sx*.016,-.006,.018));q=V((-sx*.041,-.008,.024));w=V((-sx*.064,-.004,.021));n=(0,.3,1)
+        else: th=V((-sx*.018,-.006,.012));q=th+V((-sx*.008,-.019,.014));w=q+V((sx*.019,-.007,.009));n=(0,-1,.2)
+        pr+=[('c',th,q,.0118,.0092),('c',q,w,.0092,.0080)];NL.append((w,w-q,n,.0080))
+        h=blob('tangan',pr,.0021,3,s.sk,s.chest);h['kuku']=kuku('kukuT',NL,bpy.data.materials['kuku'],h).name;return h
+    def setmouth(s,w,op,smile):
+        super().setmouth(w,op,smile);v=min(1,op/.03);p=s.bp.copy();p[:,:,2]-=.017*v*s.bw;p[:,:,1]+=.003*v*s.bw;s.bo.data.attributes['position'].data.foreach_set('vector',p.astype('f').ravel());s.bo.data.update_tag()
     def brow(s): m=mat('alisD','#17100f',.7);s.br=[tube('brow',m,7,s.head,4) for _ in(0,1)]
     def setbrow(s,up,ang):
         super().setbrow(up,ang)
@@ -86,6 +107,10 @@ class Doni(Boy):
                 mesh('logo',vs,[[2*q,2*q+1,2*q+3,2*q+2] for q in range(n-1)],mat('logo'+h,h,.7),s.chest)
         s.pant=mat('celanaD','#3f4a5c' if s.PANJANG else '#7c8188',.9,Sheen_Weight=.2);t=NT(s.pant);t.bump(t.noise(t.obj(),14.,2.),.5,.02)
         blob('pinggul',[('s',(0,.004,-.005),(.122,.096,.060)),('s',(.050,.004,-.035),(.074,.086,.055)),('s',(-.050,.004,-.035),(.074,.086,.055))],.008,6,s.pant,s.hip,1)
+    def setarm(s,k,*a):
+        m=super().setarm(k,*a);A=s.arm[k].data.splines[0].points;p=[q.co.to_3d() for q in A];o=p[0]
+        for q in A: q.radius*=1.07
+        settube(s.slv[k],[o+(o-V((0,.008,.2)))*-.25,o,o.lerp(p[1],.8),p[1].lerp(p[2],.6),p[2].lerp(p[3],.4),p[3].lerp(p[4],.2),p[4],p[4].lerp(p[5],.55),p[5].lerp(p[6],.05)],[.020,.0405,.0465,.0465,.0455,.0445,.0435,.0430,.0428]);return m
     def setsar(s,*a): pass
     def setleg(s,k,foot,pitch,yaw=0.,L=None):
         L=L or (s.hip.location.z-.092)/2*1.012;kn=super().setleg(k,foot,pitch,yaw,L);p=[q.co.to_3d() for q in s.leg[k].data.splines[0].points]
@@ -125,3 +150,42 @@ def studio(warna='#fbe6b0'):
     w=bpy.data.worlds.new('w');bpy.context.scene.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=lin('#fff6e6');w.node_tree.nodes['Background'].inputs[1].default_value=.55
     for p,e,s,c in(((-1.9,-2.6,2.9),62,1.5,'#fff6ea'),((2.3,-1.7,1.6),15,2.2,'#ffe6c8'),((1.3,1.1,2.6),60,.9,'#fff8ec')):
         l=bpy.data.lights.new('a','AREA');l.energy=e;l.size=s;l.color=lin(c)[:3];o=link(bpy.data.objects.new('a',l));o.location=p;o.rotation_euler=(V((0,0,.75))-V(p)).to_track_quat('-Z','Y').to_euler()
+
+# ---------- lengan: (pergelangan di ruang dada, arah siku, telapak, bentuk 0 rileks 1 buka 2 tunjuk 3 kepal 4 jempol, arah jari); ditulis untuk sisi kanan layar, sisi kiri dicermin
+LENGAN={
+ 'turun':((.190,-.030,-.045),(.5,.7,-.5),(-1,.1,0),0,(.04,-.18,-1)),
+ 'jelas':((.262,-.165,.105),(.5,.5,-1),(-.25,-.35,1),1,(.62,-.55,.30)),
+ 'tunjuk':((.300,-.060,.300),(.9,.3,-.6),(-.1,-1,0),2,(.12,-.06,1)),
+ 'garuk':((.236,-.085,.380),(1,.3,-.4),(-.8,.1,-.6),0,(-.50,.02,.86)),
+ 'dagu':((.070,-.232,.246),(.85,.1,-1),(.1,1,.1),3,(-.34,.06,.93)),
+ 'sangga':((.000,-.175,.050),(1,.2,-.3),(0,1,-.1),0,(-1,-.10,.10)),
+ 'jempol':((.232,-.195,.150),(.6,.6,-1),(-.85,.5,0),4,(-.50,-.85,.06)),
+ 'lambai':((.318,-.050,.310),(.9,.3,-.6),(-.05,-1,0),1,(.22,0,1)),
+ 'pipi':((.222,-.150,.262),(.9,.2,-.8),(-.85,.25,.1),1,(-.10,.03,1)),
+ 'pinggang':((.196,-.020,.000),(1,.55,.05),(-.5,.75,-.1),3,(-.45,-.60,-.65)),
+ 'telinga':((.272,.000,.335),(1,.3,-.5),(-.45,-1,0),1,(-.12,-.02,1)),
+ 'kepal':((.285,-.085,.300),(.9,.3,-.6),(-.9,-.35,0),3,(-.05,-.02,1)),
+ 'silang':((.185,-.225,.160),(.8,.4,-1),(-.12,-1,.05),1,(-.10,-.05,1)),
+}
+def lengan(n,k):
+    p,s,t,b,h=LENGAN[n];m=lambda v:(v[0]*(-1,1)[k],v[1],v[2]);return m(p),m(s),m(t),b,m(h)
+# pose mengajar: lengan kiri & kanan layar, kepala (angguk, miring, toleh), alis, sedih, buka mata, senyum mata, lirik, mulut (lebar, buka, senyum)
+POSE={
+ 'santai':('turun','turun',(0,.03,.04),.25,0,.95,.6,(0,0),(.052,.004,.85)),
+ 'jelas':('turun','jelas',(0,.07,.08),.45,0,.97,.6,(0,0),(.050,.020,.80)),
+ 'jelas2':('jelas','jelas',(-.03,-.05,0),.55,.1,.97,.5,(0,0),(.046,.020,.55)),
+ 'tunjuk':('turun','tunjuk',(-.10,.08,.16),.50,-.2,.97,.6,(.10,.12),(.052,.017,.90)),
+ 'bingung':('turun','garuk',(.02,-.17,-.10),.55,1.6,.95,.0,(.16,.16),(.034,.004,-.55)),
+ 'mikir':('sangga','dagu',(.05,-.10,-.06),.30,-.9,.78,.0,(.18,.16),(.030,.004,-.10)),
+ 'aha':('turun','tunjuk',(-.08,.12,.06),1.5,0,1.08,.6,(0,.05),(.055,.024,1.)),
+ 'jempol':('turun','jempol',(.02,.10,.08),.6,0,.93,.8,(0,0),(.056,.013,1.)),
+ 'jempol2':('jempol','jempol',(0,.02,0),1.0,0,.98,.9,(0,0),(.058,.022,1.)),
+ 'lambai':('turun','lambai',(-.02,.12,.08),1.0,0,.98,.8,(0,0),(.057,.022,1.)),
+ 'kaget':('pipi','pipi',(-.05,0,0),2.0,.5,1.12,0,(0,0),(.028,.027,.0)),
+ 'pinggang':('pinggang','pinggang',(-.05,.05,.06),.20,-.7,.88,.6,(0,0),(.054,.006,.95)),
+ 'dengar':('turun','telinga',(.02,.20,-.16),.70,0,.97,.6,(-.08,0),(.050,.008,.80)),
+ 'semangat':('pinggang','kepal',(-.05,.06,0),.9,-.3,1.02,.8,(0,0),(.057,.026,1.)),
+ 'salah':('silang','silang',(.03,0,0),-.35,-1.2,.86,0,(0,0),(.040,.004,-.45)),
+}
+def pose(b,n,**k):
+    a,c,kp,al,sd,bk,sy,mt,ml=POSE[n];diri(b,kepala=kp,alis=al,sedih=sd,buka=bk,senyum=sy,mata=mt,mulut=ml,lengan=(lengan(a,0),lengan(c,1)),**k)
