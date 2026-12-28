@@ -113,7 +113,7 @@ class Doni(Boy):
         settube(s.slv[k],[o+(o-V((0,.008,.2)))*-.25,o,o.lerp(p[1],.8),p[1].lerp(p[2],.6),p[2].lerp(p[3],.4),p[3].lerp(p[4],.2),p[4],p[4].lerp(p[5],.55),p[5].lerp(p[6],.05)],[.020,.0405,.0465,.0465,.0455,.0445,.0435,.0430,.0428]);return m
     def setsar(s,*a): pass
     def setleg(s,k,foot,pitch,yaw=0.,L=None):
-        L=L or (s.hip.location.z-.092)/2*1.012;kn=super().setleg(k,foot,pitch,yaw,L);p=[q.co.to_3d() for q in s.leg[k].data.splines[0].points]
+        L=L or (s.PINGGUL-.092)/2*1.012;kn=super().setleg(k,foot,pitch,yaw,L);p=[q.co.to_3d() for q in s.leg[k].data.splines[0].points]
         settube(s.pnt[k],[p[0]+V((0,0,.02))]+p[1:7],[.044,.053,.060,.065,.068,.071,.073]) if not s.PANJANG else settube(s.pnt[k],[p[0]+V((0,0,.02)),p[1],p[3],p[5],p[7],p[9],p[10].lerp(p[11],.8)],[.044,.054,.060,.059,.056,.053,.052]);return kn
     def sandal(s):
         if s.SEPATU: return s.sepatu()
@@ -139,9 +139,9 @@ def _sepatu(s):
         bv=BVHTree.FromPolygons([v.co for v in b.data.vertices],[p.vertices[:] for p in b.data.polygons]);top=lambda x,y,d=.002:(lambda h:(h if h else V((x,y,.05)))+V((0,0,d)))(bv.ray_cast(V((x,y,.3)),V((0,0,-1)))[0])
         for y in(-.060,-.046,-.032): settube(tube('tl',ta,7,f,3),[top(x,y) for x in np.linspace(-.021,.021,7)],[.0036]*7)
 Doni.sepatu=_sepatu
-def diri(b,t=0.,pos=(0,0,0),yaw=0.,putar=0.,condong=0.,kepala=(0,0,0),mata=(0,0),alis=.25,sedih=0.,buka=.95,senyum=.6,mulut=(.052,.004,.85),lengan=(None,None),kaki=((0,0),(0,0))):
+def diri(b,t=0.,pos=(0,0,0),yaw=0.,putar=0.,condong=0.,kepala=(0,0,0),mata=(0,0),alis=.25,sedih=0.,buka=.95,senyum=.6,mulut=(.052,.004,.85),lengan=(None,None),kaki=((0,0),(0,0)),pinggul=(0,0),miring=0.):
     """pose berdiri Doni"""
-    b.root.location=V(pos)+V((0,0,.015*b.TINGGI));b.root.rotation_euler=(0,0,yaw);b.hip.location=(0,0,b.PINGGUL);b.hip.rotation_euler=(0,0,0);b.chest.location=(0,0,.06);b.chest.rotation_euler=(condong,0,putar);b.sethead(kepala);b.lids(buka,senyum,*mata);b.setbrow(alis,sedih);b.setmouth(*mulut);bpy.context.view_layer.update()
+    b.root.location=V(pos)+V((0,0,.015*b.TINGGI));b.root.rotation_euler=(0,0,yaw);b.hip.location=(pinggul[0],0,b.PINGGUL+pinggul[1]);b.hip.rotation_euler=(0,0,0);b.chest.location=(0,0,.06);b.chest.rotation_euler=(condong,miring,putar);b.sethead(kepala);b.lids(buka,senyum,*mata);b.setbrow(alis,sedih);b.setmouth(*mulut);bpy.context.view_layer.update()
     for k in(0,1): sx=(-1,1)[k];b.setleg(k,V((sx*.066+kaki[k][0],kaki[k][1],0)),0,sx*.16)
     for k in(0,1): sx=(-1,1)[k];b.setarm(k,*(lengan[k] or (V((sx*.190,-.030,-.045)),V((sx*.5,.7,-.5)),V((-sx,.1,0)),0,V((sx*.04,-.18,-1)))))
 def studio(warna='#fbe6b0'):
