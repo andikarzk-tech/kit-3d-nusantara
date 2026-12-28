@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       episode: {description: "id naskah di deutscheasy/bank.txt", default: "kopi"}
-      no: {description: "Nomor urut (variasi ajakan dan penutup)", default: "1"}
+      urut: {description: "Nomor urut (variasi ajakan dan penutup)", default: "1"}
       mesin: {description: "Jumlah mesin (maks 20)", default: "16"}
       lebar: {description: "Lebar", default: "540"}
       tinggi: {description: "Tinggi", default: "960"}
@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs: {potongan: "${{ steps.p.outputs.potongan }}"}
-    env: {EPISODE: "${{ inputs.episode }}", NO: "${{ inputs.no }}", MESIN: "${{ inputs.mesin }}"}
+    env: {EPISODE: "${{ inputs.episode }}", URUT: "${{ inputs.urut }}", MESIN: "${{ inputs.mesin }}"}
     steps:
       - uses: actions/checkout@v4
         with: {repository: andikarzk-tech/parallel-earth-studio, sparse-checkout: deutscheasy, path: pe}
@@ -27,7 +27,7 @@ jobs:
           pip install -q sherpa-onnx cairocffi numpy scipy soundfile
           if [ ! -f ~/suara/voice.bin ]; then mkdir -p ~/suara; curl -sSL --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2 | tar xj -C ~/suara --strip-components=1; fi
       - working-directory: pe/deutscheasy
-        run: SUARA_DIR="$HOME/suara" python tiga_d.py siapkan "$EPISODE" "$GITHUB_WORKSPACE/out" "$NO"
+        run: SUARA_DIR="$HOME/suara" python tiga_d.py siapkan "$EPISODE" "$GITHUB_WORKSPACE/out" "$URUT"
       - id: p
         run: |
           python - <<'P' >> "$GITHUB_OUTPUT"
