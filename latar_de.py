@@ -45,10 +45,9 @@ def kelas():
             x=x0-.34
             while x<x0+.30:
                 w=r.uniform(.030,.058);h=r.uniform(.20,.29);kotak((x+w/2,1.76+r.uniform(0,.03),z+h/2),(w*.93,.19,h),bahan('bk'+str(r.randrange(8)),W[r.randrange(8)],.7),0,.004);x+=w+(r.random()<.12)*.03
-    bola((-.90,1.74,1.00),.150,bahan('laut','#3b86bd',.35));cincin((-.90,1.74,1.00),.172,.010,tua,(1.2,.4,0));silinder((-.90,1.74,.79),.075,.03,tua);silinder((-.90,1.74,.83),.015,.06,tua)
-    silinder((.92,1.74,.82),.085,.17,bahan('pot','#d8693f',.8),bv=.012);g=bahan('daun','#3f8f4c',.6)
-    for i in range(16):
-        a=i*2.4;q=.10+.09*r.random();o=bola((.92+q*math.cos(a)*.8,1.74+q*math.sin(a)*.6,1.0+.13*r.random()+.02*(i%5)),.075,g,None,(.55,.18,1.3));o.rotation_euler=(.9*math.sin(a),.9*math.cos(a),a)
+    bola((.80,1.74,1.00),.150,bahan('laut','#3b86bd',.35));cincin((.80,1.74,1.00),.172,.010,tua,(1.2,.4,0));silinder((.80,1.74,.79),.075,.03,tua);silinder((.80,1.74,.83),.015,.06,tua)
+    x=-1.02
+    for i,(w,h,k) in enumerate(((.25,.045,2),(.22,.05,0),(.24,.04,3))): kotak((x+.02*(i%2),1.76,.765+i*.047),(w,.17,h),bahan('bk'+str(k),W[k],.7),.12*(i-1),.004)
     # bendera segitiga
     for i in range(13):
         x=-1.5+i*.25;z=2.98-.10*math.cos((x)*1.1);mesh('bd',[(x-.085,1.9,z),(x+.085,1.9,z),(x,1.9,z-.17)],[(0,1,2)],bahan('b'+str(i%3),('#26262b','#d5302b','#f4c02a')[i%3],.8),None,False)

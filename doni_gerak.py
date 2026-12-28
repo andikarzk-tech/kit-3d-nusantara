@@ -1,6 +1,6 @@
 """Gerak Doni 3D dari garis waktu Deutscheasy.
 python doni_gerak.py garis.json W H SPP awal-akhir OUT [langkah]"""
-import sys,os,json,math,bisect;from kit import *;from mathutils import Euler;import doni,rset
+import sys,os,json,math,bisect;from kit import *;from mathutils import Euler;import doni,rset,latar_de
 G=json.load(open(sys.argv[1]));W,H,SPP=map(int,sys.argv[2:5]);A,Z=map(int,sys.argv[5].split('-'));OUT=sys.argv[6];LK=int(sys.argv[7]) if len(sys.argv)>7 else 1;FPS=G['fps'];os.makedirs(OUT,exist_ok=True)
 L=G['baris'];rn=np.random.default_rng(G.get('no',0)+3)
 mul=lambda x:max(0.,min(1.,x))
@@ -91,9 +91,9 @@ def bingkai(b,co,f):
         kepala=tuple(kp),mata=(mx,mz),alis=w[3]+.55*tk*ba,sedih=w[4],buka=w[5]*(1-kedip(t)),senyum=w[6],mulut=tuple(float(x) for x in m),lengan=lg)
     # kamera
     j=max(0,bisect.bisect_right([l['a'] for l in L],t)-1);h=cam_h(max(0,j-1));h+=(cam_h(j)-h)*ease((t-L[j]['a']+.08)/.5);h*=1-.022*ease((t-L[j]['a'])/3.);d=h/2/math.tan(math.atan(18/70));z=1.30-.045*h
-    co.location=(-.045*h,-d,z+.05);co.rotation_euler=(V((-.045*h,0,z))-co.location).to_track_quat('-Z','Y').to_euler()
+    latar_de.kamera(co,G.get('latar','kelas'),d);co.location=(-.045*h,-d,z+.05);co.rotation_euler=(V((-.045*h,0,z))-co.location).to_track_quat('-Z','Y').to_euler()
 if __name__=='__main__':
 
-    sc=reset();doni.studio(G.get('latar','#fbe6b0'));b=doni.Doni();cam=bpy.data.cameras.new('c');co=link(bpy.data.objects.new('c',cam));sc.camera=co;cam.sensor_fit='VERTICAL';cam.sensor_height=36;cam.lens=70;rset.setup(sc,W,H,SPP)
+    sc=reset();LT=G.get('latar','kelas');latar_de.LATAR[LT]();b=doni.Doni();cam=bpy.data.cameras.new('c');co=link(bpy.data.objects.new('c',cam));sc.camera=co;cam.sensor_fit='VERTICAL';cam.sensor_height=36;cam.lens=70;rset.setup(sc,W,H,SPP)
     import time
     for f in range(A,min(Z,N),LK): t0=time.time();bingkai(b,co,f);sc.render.filepath=f'{OUT}/{f:04d}.png';bpy.ops.render.render(write_still=True);print('F',f,round(time.time()-t0,1),flush=True)
