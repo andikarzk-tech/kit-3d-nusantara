@@ -81,12 +81,14 @@ def bukit(L):
     for i,(y,h,c,f,p) in enumerate(L):
         xs=np.linspace(-60,60,240);z=h*(.5+.32*np.sin(xs*f+p)+.18*np.sin(xs*f*2.7+p*2)+.04*np.sin(xs*f*9));n=len(xs);mesh('bukit',[(a,y,-3) for a in xs]+[(a,y+3,b) for a,b in zip(xs,z)],[[j,j+1,n+j+1,n+j] for j in range(n-1)],mat('bukit%d'%i,c,1.,Emission_Color=lin(c),Emission_Strength=.45))
 # ================= 1. Hutan Jamur Bercahaya =================
-def hutan():
+def hutan(px=1.22,py=3.7,s=1.):
     langit([(0,'#3f7f94'),(.12,'#2f5f8a'),(.35,'#2a3a74'),(1,'#171b46')],.55,None,1.);hg=lambda x,y:.05*np.sin(x*1.1+1)*np.cos(y*.8)*np.clip((np.abs(x-jalan(y))-.5)/1.2,0,1)+np.clip(np.abs(x)-2.6,0,6)*.10
     tanah(hg,'#1f4a3c','#3b7150','#5a5470','#8a7f9c',('#1d4a3a','#5fae72'))
-    pohon_pintu(1.22,3.7,.10,1.0,('#4a3550','#86608a'),('#256a62','#62b79a'),'#e0673a','#ffc765',9.)
+    pohon_pintu(px,py,.10 if px==1.22 else 0.,s,('#4a3550','#86608a'),('#256a62','#62b79a'),'#e0673a','#ffc765',9.)
     for a in((-1.30,1.75,1.15,.50,'#ff5f8f',.9,.04),(-1.9,3.4,2.15,.80,'#3fc6c4',.9,-.05),(2.35,2.9,1.5,.55,'#ffa13d',.8,-.05),(2.8,4.6,2.6,.95,'#9a6bff',.8,.03),(-.98,.72,.34,.17,'#ffa13d',.9,.08),(-1.16,.86,.20,.11,'#ffa13d',.9,-.1),(1.02,.95,.42,.20,'#3fc6c4',1.,-.06),(1.22,.80,.24,.13,'#3fc6c4',1.,.1),(-3.2,5.4,3.,1.1,'#ff5f8f',.5,.02)):
-        x,y,h,r,w,k,mi=a;jamur(x,y,float(hg(np.array(x),np.array(y))),h,r,w,k,miring=mi)
+        x,y,h,r,w,k,mi=a
+        if px!=1.22 and x in(1.02,1.22): continue
+        jamur(x,y,float(hg(np.array(x),np.array(y))),h,r,w,k,miring=mi)
     g=[mat('siluet%d'%i,c,1.,Emission_Color=lin(c),Emission_Strength=.35) for i,c in enumerate(('#2d5b78','#3d7690'))]
     for i in range(26): y=7+(i%2)*3.;x=-8+i*.64+.2*math.sin(i*5);o=tube('btg',g[i%2],5);w=.16+.10*abs(math.sin(i*2.3));settube(o,[(x,y,-.3),(x+.1*math.sin(i),y,1.5),(x+.25*math.sin(i),y,3.5),(x+.3*math.sin(i*2),y,6),(x+.4*math.sin(i),y,9)],[w*1.5,w,w*.9,w*.8,w*.7])
     bunga(di_jalan(26,-2,2,-.3,3.),hg,('#8fe3ff','#ffd0f0','#c9b4ff'));kunang(70,14.,'#ffe58a',((-2,2),(-.4,5),(.2,2.9)))
@@ -140,4 +142,34 @@ def nusantara():
         z=float(hg(np.array(x),np.array(y)));mesh('rk',np.vstack([(P*np.array((s*.55,s*.42,s*.10)))@np.array(Euler((0,-.32,j*1.257)).to_matrix()).T+np.array((x+s*.72*math.cos(j*1.257),y+s*.72*math.sin(j*1.257),z+s*.24)) for j in range(5)]),[[v+j*len(P) for v in f] for j in range(5) for f in F],bw);putar('cw',[(s*.30,.0),(s*.42,s*.25),(s*.36,s*.42),(s*.26,s*.40),(s*.2,s*.2),(0,s*.15)],pt,32,(x,y,z+.02))
     bunga(di_jalan(36,-2.2,2.2,-.4,4.2,.70),hg,('#fff6e8','#ffcf3f','#f08a5a','#f3a6c0'));kunang(26,7.,'#fff0b0',((-1.8,1.8),(0,4),(.4,2.6)))
     matahari((-.62,-.55,.62),3.4,'#ffdca6',3);matahari((.75,.75,.45),2.0,'#ffc98a',5);area((0,-2.6,1.3),14,1.8,'#ffe6cc')
-DUNIA={'1':hutan,'2':negeri_awan,'3':nusantara}
+# ================= halaman rumah (awal cerita) =================
+def halaman(px=.75,py=2.6,s=.9,k=6.):
+    import world
+    langit([(0,'#ffc48a'),(.10,'#ffb98e'),(.28,'#d9b3c6'),(.6,'#7f9fd0'),(1,'#5577b5')],.8,'#ffe6cf');hg=lambda x,y:.04*np.sin(x*.9+1)*np.cos(y*.7)*np.clip((np.abs(x-jalan(y))-.45)/1.5,0,1)
+    tanah(hg,'#4a7028','#7f9a3c','#a07a4c','#d3aa76',('#3f661f','#a3bf48'),70000);pohon_pintu(px,py,0,s,('#5a4330','#94765a'),('#3f7030','#93b248'),'#d9743a','#ffd27a',k)
+    world.house(-2.5,6.2);tr=wood_('btgk','#6b5644','#a08a70');lf=(mat('dk','#4f8a2c',.5),mat('tdk','#9aa04a',.6));[world.palm(*q,tr,lf) for q in((2.9,7.6,3.8,-.5,1),(-4.4,8.5,4.4,.6,2),(3.6,10.5,4.8,-.4,3))]
+    bm=wood_('pagar','#b89a4e','#d8c077')
+    for i in range(24): x=-5+i*.42;settube(tube('pg',bm,3),[(x,9.2,-.05),(x,9.2,.4),(x,9.2,.8)],[.03]*3)
+    for z in(.3,.62): settube(tube('pg',bm,3),[(-5.2,9.15,z),(0,9.15,z),(5.2,9.15,z)],[.022]*3)
+    bukit([(40,7,'#b79aa8',.07,1.),(28,3.6,'#86965f',.11,3.)]);bunga(di_jalan(34,-2.2,2.2,-.4,4.,.70),hg,('#fff6e8','#ffcf3f','#f08a5a','#f3a6c0'))
+    matahari((-.75,-.45,.42),3.0,'#ffb877',4);matahari((.75,.75,.45),1.6,'#ffc0a0',6);area((0,-2.6,1.3),20,1.8,'#ffe6cc')
+def kunci(p,s=1.,rot=0.,k=1.2):
+    m=mat('emask','#ffc83d',.25,Metallic=.6,Emission_Color=lin('#ffb52e'),Emission_Strength=k);I=empty('kunci',None,p);I.rotation_euler=(0,rot,0);I.scale=(s,)*3
+    settube(tube('kn',m,17,I,4),[(.034*math.cos(a),0,.034*math.sin(a)+.075) for a in np.linspace(0,2*math.pi,17)],[.0085]*17);settube(tube('kn',m,3,I,4),[(0,0,.042),(0,0,-.02),(0,0,-.085)],[.0085]*3)
+    for z in(-.078,-.052): settube(tube('kn',m,3,I,3),[(0,0,z),(.018,0,z),(.032,0,z)],[.0075]*3)
+    return I
+def keping(L,s=.035):
+    """tujuh keping kunci bercahaya"""
+    m=mat('keping','#ffd45a',.2,Metallic=.3,Emission_Color=lin('#ffbe3b'),Emission_Strength=2.6)
+    for i,p in enumerate(L):
+        n=5;a=np.linspace(0,2*np.pi,n,endpoint=False)+i;q=[(s*(1.25 if j%2 else .75)*math.cos(b),0,s*(1.35 if j%2 else .8)*math.sin(b)) for j,b in enumerate(a)];o=mesh('kp',q,[list(range(n))],m,None,False);o.location=p;o.rotation_euler=(.3*math.sin(i*2),i*.9,.5*math.cos(i));w=o.modifiers.new('s','SOLIDIFY');w.thickness=.016;w.offset=0;b=o.modifiers.new('b','BEVEL');b.width=.004;titik((p[0],p[1]-.06,p[2]),.7,'#ffc65a',.05)
+def kikan(p,s=1.,terang=.5,yaw=0.,sedih=1.):
+    """Kikan si kunang-kunang kecil; terang 0..3"""
+    I=empty('kikan',None,p);I.scale=(s,)*3;I.rotation_euler=(.12,0,yaw);P,F=ico();bd=mat('kkbadan','#5b3f7a',.55);kp=mat('kkkepala','#8a63b0',.5);pt=mat('kkputih','#ffffff',.2);hi=mat('kkhitam','#120a14',.2);ek=mat('kkekor','#ffe27a',.4,Emission_Color=lin('#ffd84f'),Emission_Strength=terang*2);sy=mat('kksayap','#cfe9ff',.2,Alpha=.55,Emission_Color=lin('#a8d4ff'),Emission_Strength=.25);pp=mat('kkpipi','#ff8fb0',.7)
+    blob('kb',[('s',(0,.01,-.01),(.050,.046,.058))],.006,3,bd,I,1);mesh('ke',P*np.array((.052,.050,.060))+np.array((0,.045,-.075)),F,ek,I);blob('kk',[('s',(0,-.01,.085),(.078,.070,.068))],.007,4,kp,I,1)
+    for sx in(-1,1):
+        mesh('km',P*np.array((.027,.014,.032))+np.array((sx*.033,-.068,.092)),F,pt,I);mesh('kh',P*np.array((.016,.008,.020))+np.array((sx*.031,-.080,.088)),F,hi,I);mesh('kc',P*np.array((.005,.003,.006))+np.array((sx*.031-.005,-.088,.097)),F,pt,I);mesh('kq',P*np.array((.012,.005,.008))+np.array((sx*.057,-.058,.066)),F,pp,I)
+        settube(tube('ks',hi,4,I,3),[(sx*.025,-.03,.145),(sx*.036,-.04,.175),(sx*.052,-.05,.190),(sx*.062,-.055,.182)],[.004,.0035,.0035,.008]);settube(tube('kal',hi,3,I,2),[(sx*.018,-.080,.131+.008*sedih),(sx*.034,-.076,.133),(sx*.050,-.068,.130-.008*sedih)],[.0035]*3)
+        a=np.linspace(0,2*np.pi,20,endpoint=False);w=mesh('sy',[(sx*(.060+.055*math.cos(b)),.040,.035+.030*math.sin(b)+.028*math.cos(b)) for b in a],[list(range(20))],sy,I,False)
+    settube(tube('kmu',hi,5,I,2),[(x,-.079,.060-sedih*(x/.016)**2*.007) for x in(-.016,-.008,0,.008,.016)],[.0026]*5);titik((p[0],p[1]-.02,p[2]-.12*s),terang*1.6,'#ffd84f',.06);return I
+DUNIA={'0':halaman,'1':hutan,'2':negeri_awan,'3':nusantara}

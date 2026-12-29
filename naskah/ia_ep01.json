@@ -1,0 +1,8 @@
+{"judul":"Ibel & Abel, Episode 1: Pintu di Balik Pohon","adegan_list":[
+ {"no":1,"tempat":"halaman","ket":"Sore di halaman. Pohon tua mendadak bersinar; Abel berlari ke arahnya.","dialog":[["abel","Kak Ibel! Pohonnya menyala!",0.98],["ibel","Menyala? Abel, tunggu Kakak!",1.0]]},
+ {"no":2,"tempat":"halaman","ket":"Di balik pohon ada pintu kecil dengan kunci emas.","dialog":[["ibel","Ada pintu kecil. Kok bisa, ya?",0.95],["abel","Kuncinya masih menempel, Kak!",0.98]]},
+ {"no":3,"tempat":"halaman","ket":"Mereka bergandengan. Pintu terbuka, layar penuh cahaya.","dialog":[["ibel","Pegang tangan Kakak. Satu, dua, tiga!",0.93]]},
+ {"no":4,"tempat":"hutan","ket":"Tiba di Hutan Jamur Bercahaya.","dialog":[["abel","Wah! Jamurnya sebesar rumah!",0.95],["ibel","Abel, kita ada di negeri dongeng!",0.98]]},
+ {"no":5,"tempat":"hutan","ket":"Pintu tertutup sendiri. Kuncinya pecah menjadi tujuh keping yang beterbangan.","dialog":[["abel","Kak, pintunya tertutup!",1.0],["ibel","Kuncinya pecah jadi tujuh keping.",0.93]]},
+ {"no":6,"tempat":"hutan","ket":"Abel takut. Ibel menenangkannya.","dialog":[["abel","Aku takut, Kak.",0.88],["ibel","Jangan takut, ada Kakak. Kita cari kepingnya bersama.",0.92]]},
+ {"no":7,"tempat":"hutan","ket":"Seekor kunang-kunang kecil terbang lemah, cahayanya hampir padam. Bersambung.","dialog":[["abel","Lihat, Kak! Cahayanya hampir padam.",0.95],["ibel","Ayo, kita tolong dia!",0.98]]}]}
