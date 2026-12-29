@@ -1,6 +1,6 @@
 import sherpa_onnx as s,numpy as np,soundfile as sf,sys,warnings,json;warnings.filterwarnings('ignore')
 import pyworld as pw,parselmouth
-D='model/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/';p=lambda n:D+n
+D='/home/claude/suara/model/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/';p=lambda n:D+n
 T=s.OfflineTts(s.OfflineTtsConfig(model=s.OfflineTtsModelConfig(supertonic=s.OfflineTtsSupertonicModelConfig(*[p(n+'.int8.onnx') for n in('duration_predictor','text_encoder','vector_estimator','vocoder')],p('tts.json'),p('unicode_indexer.bin'),p('voice.bin')),num_threads=2)))
 def ucap(q,sid,laju):
     g=s.GenerationConfig();g.sid=sid;g.speed=laju;g.num_steps=16;g.extra={'lang':'id'};a=T.generate(q,g);return np.array(a.samples,'f8'),a.sample_rate

@@ -1,0 +1,60 @@
+name: Ibel & Abel (render)
+on:
+  push: {branches: [ibel-abel], paths: [ia_render.json]}
+  workflow_dispatch: {}
+permissions: {contents: read}
+jobs:
+  siap:
+    runs-on: ubuntu-latest
+    outputs: {potongan: "${{ steps.p.outputs.potongan }}", w: "${{ steps.p.outputs.w }}", h: "${{ steps.p.outputs.h }}", s: "${{ steps.p.outputs.s }}", ep: "${{ steps.p.outputs.ep }}", fps: "${{ steps.p.outputs.fps }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import json
+          J=json.load(open('ia_render.json'));G=json.load(open(f"naskah/{J['episode']}_waktu.json"));lew=set(range(*J['lewati'])) if J.get('lewati') else set()
+          # tiap adegan dipotong rata; satu mesin hanya mengerjakan satu adegan
+          total=sum(1 for f in range(G['frame']) if f not in lew);per=total/J['mesin'];P=[]
+          for a in G['adegan']:
+              x,y=round(a['mulai']*24),round(a['selesai']*24)
+              F=[f for f in range(x,y) if f not in lew];n=max(1,round(len(F)/per));c=[len(F)*i//n for i in range(n+1)];P+=[f'{F[i]}-{F[j-1]+1}' for i,j in zip(c,c[1:]) if j>i]
+          print('potongan='+json.dumps(P));print('w=%d'%J['lebar']);print('h=%d'%J['tinggi']);print('s=%d'%J['sampel']);print('ep='+J['episode']);print('fps=24')
+          P
+  render:
+    needs: siap
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: {potongan: "${{ fromJson(needs.siap.outputs.potongan) }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: requirements.txt}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 >/dev/null
+          pip install -q -r requirements.txt
+      - env: {POTONGAN: "${{ matrix.potongan }}", W: "${{ needs.siap.outputs.w }}", H: "${{ needs.siap.outputs.h }}", S: "${{ needs.siap.outputs.s }}", EP: "${{ needs.siap.outputs.ep }}"}
+        run: |
+          set -o pipefail
+          python "${EP}_gerak.py" "naskah/${EP}_waktu.json" "$W" "$H" "$S" "$POTONGAN" f 2>&1 | grep -E "^F |Error|Traceback|  File"
+      - uses: actions/upload-artifact@v4
+        with: {name: "frame-${{ matrix.potongan }}", path: f/*.png, retention-days: 3, compression-level: 0}
+  gabung:
+    needs: [siap, render]
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: frame-*, path: f, merge-multiple: true}
+      - env: {EP: "${{ needs.siap.outputs.ep }}", GH_TOKEN: "${{ github.token }}"}
+        run: |
+          which ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          mkdir -p hasil; ls f | sed 's/.png//' | sort -n | tr '\n' ' ' > hasil/frame.txt
+          i=0; mkdir u; for q in $(ls f | sort); do ln -s "../f/$q" "u/$(printf %05d $i).png"; i=$((i+1)); done
+          ffmpeg -y -v error -framerate 24 -i u/%05d.png -c:v libx264 -crf 12 -preset medium -pix_fmt yuv444p "hasil/${EP}.mp4"
+          CABANG=ia-hasil bash simpan.sh hasil
