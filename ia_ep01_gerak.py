@@ -15,8 +15,8 @@ def siap(n):
     else: d.hutan()
     I,A=anak.Ibel(),anak.Abel();cam=bpy.data.cameras.new('c');co=link(bpy.data.objects.new('c',cam));sc.camera=co;cam.sensor_fit='VERTICAL';cam.sensor_height=36;cam.clip_end=400;rset.setup(sc,W,H,SPP);kn=[o for o in bpy.data.objects if o.name.startswith('kunang')];ak=lambda b,nm,K,j=None,s=1:Aktor(b,nm,K,BR,j,s)
     if n==1:
-        t0=a0-.25;a=ak(A,'abel',[dict(t=a0,e='senang',yaw=.9,pos=(.22,1.05)),dict(t=a0+1.55,e='senang',r='tunjuk',yaw=.55,kp=(-.05,0,.25),lompat=[]),dict(t=Z(1,'abel')+.05,e='senang',r='turun',yaw=.15,kp=(0,.05,-.5)),dict(t=M(1,'ibel')+.75,e='penasaran',r='turun',yaw=1.2,kp=(0,0,.1))],dict(t0=t0,t1=a0+1.65,p0=(-1.02,.78),p1=(.22,1.05),langkah=.27),1);a.K[0]['lompat']=[(M(1,'abel')+.75,.075),(M(1,'abel')+1.15,.06)]
-        i=ak(I,'ibel',[dict(t=a0,e='kaget',l='turun',r='turun',yaw=.7,pos=(-.46,1.35)),dict(t=M(1,'ibel')-.15,e='kaget',l='turun',r='turun',yaw=.55,kp=(0,0,.1)),dict(t=M(1,'ibel')+.70,e='penasaran',l='turun',r='raih',yaw=.65)],dict(t0=a0+1.05,t1=a0+2.95,p0=(-2.15,.95),p1=(-.46,1.35),langkah=.25,off=.3),2)
+        t0=a0-.25;a=ak(A,'abel',[dict(t=a0,e='senang',yaw=.9,pos=(.22,1.05)),dict(t=a0+1.98,e='senang',r='tunjuk',yaw=.55,kp=(-.05,0,.25),lompat=[]),dict(t=Z(1,'abel')+.05,e='senang',r='turun',yaw=.15,kp=(0,.05,-.5)),dict(t=M(1,'ibel')+.75,e='penasaran',r='turun',yaw=1.2,kp=(0,0,.1))],dict(t0=t0,t1=a0+2.0,p0=(-.98,1.24),p1=(.22,1.05),langkah=.235),1);a.K[0]['lompat']=[(M(1,'abel')+1.42,.070),(M(1,'abel')+1.80,.055)]
+        i=ak(I,'ibel',[dict(t=a0,e='kaget',l='turun',r='turun',yaw=.7,pos=(-.46,1.35)),dict(t=M(1,'ibel')-.15,e='kaget',l='turun',r='turun',yaw=.55,kp=(0,0,.1)),dict(t=M(1,'ibel')+.70,e='penasaran',l='turun',r='raih',yaw=.65)],dict(t0=a0+1.0,t1=a0+3.05,p0=(-1.62,1.52),p1=(-.46,1.35),langkah=.235),2)
         def ex(t): e=ease((t-a0)/(z0-a0));pintu(0,1.+.22*g(t*3.1)+.1*g(t*7));kamera(co,(lerp(-.30,.02,e),lerp(-2.75,-2.15,e),lerp(.88,.80,e)),(lerp(.10,.22,e),1.,lerp(.95,.88,e)),36,5.,(0,1.1,.7))
     if n==2:
         a=ak(A,'abel',[dict(t=a0,e='kaget',yaw=-1.10,pos=(.45,.40),kp=(0,.02,-.05)),dict(t=a0+1.9,e='penasaran',l='turun',r='turun',yaw=-1.05,kp=(.05,0,-.05)),dict(t=M(2,'abel')-.12,e='senang',l='raih',r='turun',yaw=-1.0,kp=(.08,0,.10)),dict(t=Z(2,'abel')+.02,e='senang',l='turun',yaw=-.9,kp=(0,.05,-.30))],s=3)
@@ -62,5 +62,5 @@ def siap(n):
 fs=[int(x) for x in FR.split(',')] if ',' in FR else list(range(*map(int,FR.split('-'))))[::LK] if '-' in FR else [int(FR)];kini=None
 for f in fs:
     t=f/G['fps'];n=next((a['no'] for a in G['adegan'] if t<a['selesai']-1e-6),7);w=time.time()
-    if n!=kini: sc,frame=siap(n);kini=n
+    if n!=kini: sc,frame=siap(n);kini=n;frame(t);bpy.context.view_layer.update()
     frame(t);bpy.context.view_layer.update();sc.render.filepath=f'{OUT}/{f:04d}.png';bpy.ops.render.render(write_still=True);print('F',f,n,round(time.time()-w,1),flush=True)

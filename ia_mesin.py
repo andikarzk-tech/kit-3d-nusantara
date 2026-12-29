@@ -23,6 +23,10 @@ class Aktor:
         r=np.random.default_rng(benih);s.kd=[K[0]['t']+r.uniform(.3,1.4)]
         while s.kd[-1]<K[0]['t']+20: s.kd.append(s.kd[-1]+r.uniform(1.7,3.4))
         s.ph=benih*1.7
+        if jalan:  # langkah disusun mundur dari titik berhenti: kedua kaki tepat di bawah badan saat sampai
+            J=jalan;dx,dy=J['p1'][0]-J['p0'][0],J['p1'][1]-J['p0'][1];J['cy']=2*J['langkah']*b.TINGGI;J['off']=.3-math.hypot(dx,dy)/J['cy'];J['arah']=math.atan2(dx,-dy)
+            for k in s.K:
+                if k['t']<J['t1']-.05: k['yaw']=J['arah'];k['pos']=J['p1']
     def visem(s,t):
         a=t+.025
         for (t0,x),(t1,y) in zip(s.TM,s.TM[1:]):
@@ -35,31 +39,32 @@ class Aktor:
         k=s.K[i];q=s.K[max(0,i-1)];uu=mul((t-k['t'])/k['lama']) if i else 1.;e=ease(uu);x,y=[lerp(a,c,e) for a,c in zip(q['pos'],k['pos'])];yaw=lerp(q['yaw'],k['yaw'],e);pindah=i and(abs(q['yaw']-k['yaw'])>.25 or V((*q['pos'],0))!=V((*k['pos'],0)))
         ba=s.bicara(t);vis=s.visem(t);bk=vis[1]/.03;P=s.ph;br=g(t*2.1+P);S=b.TINGGI;J=s.J;lari=0.
         if J and t<J['t1']:
-            u=mul((t-J['t0'])/(J['t1']-J['t0']));a=1/.85;D=(V((*J['p1'],0))-V((*J['p0'],0)));Lg=D.length;dr=D.normalized();d=Lg*(a*u if u<.7 else a*.7+a*((u-.7)-(u-.7)**2/.6));p=V((*J['p0'],0))+dr*d;x,y=p.x,p.y;yaw=lerp(math.atan2(dr.x,-dr.y),k['yaw'],sm(.78,1.,u));lari=1-sm(.74,.98,u);cy=2*J['langkah']*S;ph=(d/cy+J.get('off',0))*2*math.pi
+            u=mul((t-J['t0'])/(J['t1']-J['t0']));a=1/.85;D=(V((*J['p1'],0))-V((*J['p0'],0)));Lg=D.length;dr=D.normalized();d=Lg*(a*u if u<.7 else a*.7+a*((u-.7)-(u-.7)**2/.6));p=V((*J['p0'],0))+dr*d;x,y=p.x,p.y;yaw=J['arah'];lari=1-sm(.80,1.,u);cy=J['cy'];ph=(d/cy+J['off'])*2*math.pi
         dz=0.
         if i and t-k['t']<.6: dz=-.016*g(math.pi*mul((t-k['t'])/.26))+.006*g(math.pi*mul((t-k['t']-.24)/.34))
         lompat=sum(q_[1]*g(math.pi*mul((t-q_[0])/.36)) for q_ in s.K[0].get('lompat',()))
-        b.root.location=(x,y,(.015+lompat)*S+(.030*abs(g(ph)) if lari else 0)*lari);b.root.rotation_euler=(0,0,yaw)
-        b.hip.location=(.006*g(t*1.05+P),0,b.PINGGUL+dz-.004*(1+br)-.010*lari);b.hip.rotation_euler=(0,.03*g(ph)*lari if lari else 0,.10*math.cos(ph)*lari if lari else 0)
-        b.chest.location=(0,0,.06);cd=float(w[12]);b.chest.rotation_euler=(cd+.012*br+.03*bk*ba+.15*lari,.016*g(t*1.05+P),.03*ba*g(t*2.4+P)-(.20*math.cos(ph)*lari if lari else 0));b.chest.scale=(1+.005*br,1+.010*br,1+.003*br)
-        kp=(w[0]+.018*g(t*1.7+P)-.045*bk*ba-cd*.6-.10*lari,w[1]+.022*g(t*1.15+P)+.03*ba*g(t*3.1),w[2]+.035*g(t*.83+P)+.05*ba*g(t*2.2+P));b.sethead(tuple(float(z) for z in kp))
+        b.root.location=(x,y,(.015+lompat)*S);b.root.rotation_euler=(0,0,yaw)
+        b.hip.location=(.006*g(t*1.05+P)*(1-lari)-(.013*g(ph-.3)*lari if lari else 0),0,b.PINGGUL+dz*(1-lari)-.004*(1+br)*(1-lari)-((.014+.010*math.cos(2*(ph-.5)))*lari if lari else 0));b.hip.rotation_euler=(-.03*lari,.045*g(ph)*lari if lari else 0,.12*math.cos(ph)*lari if lari else 0)
+        b.chest.location=(0,0,.06);cd=float(w[12]);b.chest.rotation_euler=(cd+.012*br+.03*bk*ba+(.07+.012*math.cos(2*ph) if lari else 0)*lari,.016*g(t*1.05+P)-(.045*g(ph)*lari if lari else 0),.03*ba*g(t*2.4+P)-(.21*math.cos(ph)*lari if lari else 0));b.chest.scale=(1+.005*br,1+.010*br,1+.003*br)
+        kp=(w[0]+.018*g(t*1.7+P)-.045*bk*ba-cd*.6-.05*lari,w[1]+.022*g(t*1.15+P)+.03*ba*g(t*3.1),w[2]+.035*g(t*.83+P)+.05*ba*g(t*2.2+P)+(.09*math.cos(ph)*lari if lari else 0));b.sethead(tuple(float(z) for z in kp))
         kd=max([g(math.pi*(t-c)/.21)**.7 for c in s.kd if 0<t-c<.21] or [0.]);b.lids(float(w[5])*(1-kd),float(w[6]),float(w[7]),float(w[8]));b.setbrow(float(w[3])+.45*bk*ba,float(w[4]))
         rm=w[9:12];sp=np.array([vis[0],vis[1],.4*vis[2]+.6*rm[2]]);b.setmouth(*[float(z) for z in rm*(1-ba)+sp*ba]);bpy.context.view_layer.update();inv=b.root.matrix_world.inverted();kaki=[]
         for m in(0,1):
             sx=(-1,1)[m];st=V((sx*.066,0,0));pt=0.;yk=sx*.16
             if pindah and uu<1: st.z=.035*g(math.pi*mul((uu-.40*m)/.6));pt=.25*st.z/.035
-            if lari or(J and t<J['t1']):
-                yy,z,pp=ayun_kaki(d,cy,J.get('off',0),m);sd=V((-dr.y,dr.x,0))*sx*.05*S;f=inv@(V((*J['p0'],0))+dr*yy+sd+V((0,0,b.root.location.z)));f.z=max(0,z*1.7)-(b.root.location.z/S-.015);pt=lerp(pt,pp*1.25,lari);st=f.lerp(st,1-lari);yk*=1-lari
-            st.z-=lompat*.55;b.setleg(m,st,pt+(.5 if lompat>.02 else 0),yk);kaki.append(st.y)
+            if J and t<J['t1']:
+                yy,z,pt=ayun_kaki(d,cy,J['off'],m);z*=1.15*lari;pt*=lari;piv=.066 if pt>0 else -.050  # berputar di bola kaki / tumit supaya telapak tidak menggeser
+                f=inv@(V((*J['p0'],0))+dr*yy+V((-dr.y,dr.x,0))*sx*.060*S+V((0,0,b.root.location.z)));st=V((lerp(f.x,sx*.066,1-lari),f.y-piv*(1-math.cos(pt)),z+abs(piv*g(pt))));yk=sx*lerp(.16,.10,lari)
+            st.z-=lompat*.55;lt=b.setleg(m,st,pt+(.5 if lompat>.02 else 0),yk,(b.PINGGUL-.092)/2*lerp(1.012,1.16,min(1,lari*3)));kaki.append(lt.y if lari else st.y)
         for m in(0,1):
             p,pl,R,h=L[m];p=p.copy();sx=(-1,1)[m];nm=s.K[i]['lr'[m]]
-            if lari:
-                c=.5+.5*sx*math.cos(ph);A=lengan('depan',m);B=lengan('belakang',m);z=[A[0].lerp(B[0],c),A[1].lerp(B[1],c),A[2].slerp(B[2],c)];p=p.lerp(z[0],lari);pl=pl.lerp(z[1],lari);R=R.slerp(z[2],lari);h=3 if lari>.4 else h
+            if lari:  # tangan berlawanan dengan kaki di sisi yang sama
+                q=sx*math.cos(ph-.25);A=(V((sx*.188,-.040-.125*q,-.030+.022*abs(q)+.050*max(0,q))),V((sx*.5,.8,-.2)).normalized(),basis((-sx,.1,0),(sx*.05,-.22-.75*q,-1)));e_=min(1,lari*1.6);p=p.lerp(A[0],e_);pl=pl.lerp(A[1],e_);R=R.slerp(A[2],e_);h=0 if e_>.3 else h
             if nm in('tunjuk','sorak','pipi','kepal'): p+=V((sx*.008*g(t*3+m),0,.010*bk*ba+.006*g(t*2.4+m)))
             if nm=='sorak': p.x+=.012*g(t*9+m)
             if nm=='dekap': p.x+=.0022*g(t*27+m)
             p.z+=.004*g(t*2.1+P);X=R.to_matrix();b.setarm(m,tuple(p),tuple(pl),tuple(-X.col[1]),h,tuple(X.col[2]))
-        if hasattr(b,'setrok'): b.setrok(.008*g(t*1.3)+(.02*g(ph)*lari if lari else 0),.030*lari,*[max(0,(-q-.03)*.35)*lari for q in kaki])
+        if hasattr(b,'setrok'): b.setrok(.008*g(t*1.3)+(.02*g(ph)*lari if lari else 0),.006*lari,*[max(0,(-q-.03)*.9)*lari for q in kaki])
 def kamera(co,p,tg,ln,fs=5.,fok=None):
     t=bpy.context.scene;p=V(p);tg=V(tg);co.location=p;co.rotation_euler=(tg-p).to_track_quat('-Z','Y').to_euler();c=co.data;c.lens=ln;c.dof.use_dof=True;c.dof.aperture_fstop=fs;c.dof.focus_distance=(V(fok or tg)-p).length
 def pintu(o,daya=1.):

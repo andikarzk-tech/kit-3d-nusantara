@@ -15,11 +15,14 @@ jobs:
           python3 - <<'P' >> "$GITHUB_OUTPUT"
           import json
           J=json.load(open('ia_render.json'));G=json.load(open(f"naskah/{J['episode']}_waktu.json"));lew=set(range(*J['lewati'])) if J.get('lewati') else set()
+          if J.get('hanya'): lew|=set(range(G['frame']))-set(range(*J['hanya']))
           # tiap adegan dipotong rata; satu mesin hanya mengerjakan satu adegan
           total=sum(1 for f in range(G['frame']) if f not in lew);per=total/J['mesin'];P=[]
           for a in G['adegan']:
               x,y=round(a['mulai']*24),round(a['selesai']*24)
-              F=[f for f in range(x,y) if f not in lew];n=max(1,round(len(F)/per));c=[len(F)*i//n for i in range(n+1)];P+=[f'{F[i]}-{F[j-1]+1}' for i,j in zip(c,c[1:]) if j>i]
+              F=[f for f in range(x,y) if f not in lew]
+              if not F: continue
+              n=max(1,round(len(F)/per));c=[len(F)*i//n for i in range(n+1)];P+=[f'{F[i]}-{F[j-1]+1}' for i,j in zip(c,c[1:]) if j>i]
           print('potongan='+json.dumps(P));print('w=%d'%J['lebar']);print('h=%d'%J['tinggi']);print('s=%d'%J['sampel']);print('ep='+J['episode']);print('fps=24')
           P
   render:
