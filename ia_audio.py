@@ -1,7 +1,7 @@
 """Naskah -> out/ep.wav (dialog+efek+musik) dan garis waktu. python ia_audio.py naskah/ia_ep01.json"""
 import json,sys,subprocess,warnings;warnings.filterwarnings('ignore')
 from anak_suara import *;import suara as SU
-J=json.load(open(sys.argv[1]));SRR=44100;VAR=sys.argv[2] if len(sys.argv)>2 else '';T=0.;B=[];X=[]
+J=json.load(open(sys.argv[1]));SRR=44100;VAR=sys.argv[2] if len(sys.argv)>2 else '1';T=0.;B=[];X=[]
 for a in J['adegan_list']:
     a['mulai']=T;T+=a.get('awal',.7)
     for i,(w,q,l) in enumerate(a['dialog']):

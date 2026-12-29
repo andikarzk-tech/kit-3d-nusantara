@@ -16,6 +16,7 @@ def alami(q,sid,k,laju,langkah=32):
     """suara anak tanpa vocoder: nada dan resonansi digeser bersama, model bicara lebih pelan supaya tempo tetap"""
     from scipy.signal import resample_poly;from fractions import Fraction
     g=s.GenerationConfig();g.sid=sid;g.speed=laju/k;g.num_steps=langkah;g.extra={'lang':'id'};a=T.generate(q,g);x=np.array(a.samples,'f8');f=Fraction(k).limit_denominator(40);x=resample_poly(x,f.denominator,f.numerator);v=np.flatnonzero(np.abs(x)>.012*np.abs(x).max());x=x[max(0,v[0]-900):v[-1]+3500];n=len(x);x=x*np.minimum(1,np.minimum(np.arange(n),np.arange(n)[::-1])/600);return x/np.sqrt((x[np.abs(x)>.03*np.abs(x).max()]**2).mean())*.12,a.sample_rate
+# dikunci untuk serial: '1'
 ALAMI={'1':{'ibel':(3,1.22),'abel':(3,1.42)},'2':{'ibel':(1,1.35),'abel':(0,1.55)}}
 PILIH={'A':((3,275,1.13),(0,325,1.22)),'B':((0,270,1.15),(3,335,1.24)),'C':((4,265,1.14),(2,320,1.22))}
 DIALOG=[(0,'Abel, lihat! Ada pintu bercahaya di balik pohon itu.',.98,.30),(1,'Wah! Pintunya kecil sekali, Kak. Kita masuk, ya?',.95,.35),(0,'Pegang tanganku. Satu, dua, tiga!',.95,.45),(1,'Hore! Kita sampai di negeri dongeng!',.98,.4)]
